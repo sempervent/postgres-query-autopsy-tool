@@ -8,7 +8,6 @@ import { bottleneckClassShortLabel } from '../../presentation/bottleneckPresenta
 import {
   flattenGroupedSuggestionsForVirtualList,
   normalizeOptimizationSuggestionsForDisplay,
-  optimizationCategoryLabel,
   sortAndGroupSuggestionsForUi,
   suggestionActionLaneLabel,
   suggestionConfidenceShort,
@@ -35,6 +34,8 @@ function SuggestionCardBody(props: {
   isTopLeverageCard: boolean
   /** Evidence-aligned with summary “Start here” (finding link, focus node, or shared target nodes). */
   alignsWithStartHere: boolean
+  /** Phase 149: hide Start-here alignment chip when summary triage is demoted vs graph local thread. */
+  showStartHereTriageCue?: boolean
   /** Single card: first list row that matches triage for scroll-into-view / browser tests. */
   isTriageScrollTarget?: boolean
   analysisId?: string | null
@@ -50,6 +51,7 @@ function SuggestionCardBody(props: {
     bottleneckByInsightId,
     isTopLeverageCard,
     alignsWithStartHere,
+    showStartHereTriageCue = true,
     isTriageScrollTarget = false,
     analysisId,
     copySuggestion,
@@ -68,8 +70,7 @@ function SuggestionCardBody(props: {
 
   return (
     <div
-      className={`pqat-listRow pqat-listRow--suggestion pqat-workspaceReveal${isTopLeverageCard ? ' pqat-suggestionCard--topLead' : ''}`}
-      style={{ padding: 14 }}
+      className={`pqat-listRow pqat-listRow--suggestion pqat-suggestionCardBody pqat-workspaceReveal${isTopLeverageCard ? ' pqat-suggestionCard--topLead' : ''}`}
       data-testid={isTriageScrollTarget ? 'analyze-suggestion-card-triage-aligned' : undefined}
     >
       {s.isGroupedCluster ? (
@@ -78,33 +79,28 @@ function SuggestionCardBody(props: {
         </div>
       ) : null}
       {isTopLeverageCard ? (
-        <div className="pqat-hint" style={{ fontSize: 11, marginBottom: 8, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
-          Strongest next experiment
-        </div>
+        <div className="pqat-suggestionCardBody__leadKicker">Lead experiment</div>
       ) : null}
-      {alignsWithStartHere ? (
+      {alignsWithStartHere && showStartHereTriageCue ? (
         <div
-          className="pqat-triageSuggestionCue"
+          className="pqat-triageSuggestionCue pqat-triageSuggestionCue--dense"
           data-testid="analyze-suggestion-triage-match"
-          title="Targets the same evidence thread as Start here"
+          title="Same evidence thread as primary triage"
         >
-          Aligned with Start here
+          Matches primary
         </div>
       ) : null}
-      <div className="pqat-guidedSuggestion">
-        <div style={{ fontWeight: 750, fontSize: '0.9375rem', lineHeight: 1.35, color: 'var(--text-h)' }}>{s.title}</div>
-        <div className="pqat-suggestionFamilyHint" title="Grouped with similar suggestions when the list is long">
+      <div className="pqat-guidedSuggestion pqat-guidedSuggestion--compact">
+        <div className="pqat-suggestionCardBody__title">{s.title}</div>
+        <div className="pqat-suggestionFamilyHint pqat-suggestionFamilyHint--dense" title="Grouped with similar suggestions when the list is long">
           {suggestionFamilyLabel(s.suggestionFamily)} · {suggestionActionLaneLabel(s.category)}
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10, alignItems: 'center' }}>
+        <div className="pqat-suggestionCardBody__chipRow">
           <span className={priChipClass} title="Leverage vs other cards in this snapshot">
             {suggestionPriorityShort(s.priority)}
           </span>
           <span className="pqat-chip pqat-chip--suggestionMeta" title="Evidence strength">
             {suggestionConfidenceShort(s.confidence)}
-          </span>
-          <span className="pqat-chip pqat-chip--suggestionMeta" title="Engine category (technical)">
-            {optimizationCategoryLabel(s.category)}
           </span>
           {bottleneckFocusNodeId && linkedBottleneck ? (
             <button
@@ -115,46 +111,21 @@ function SuggestionCardBody(props: {
               onClick={() => jumpToNodeId(bottleneckFocusNodeId)}
               style={{ cursor: 'pointer' }}
             >
-              Bottleneck #{linkedBottleneck.rank} · {bottleneckClassShortLabel(linkedBottleneck.bottleneckClass)}
+              #{linkedBottleneck.rank} · {bottleneckClassShortLabel(linkedBottleneck.bottleneckClass)}
             </button>
           ) : null}
         </div>
         {!tryDup ? (
-          <div className="pqat-signalLine pqat-signalLine--tryFirst" style={{ marginTop: 12 }}>
-            <span className="pqat-signalLine__label">Try next</span>
+          <div className="pqat-signalLine pqat-signalLine--tryFirst pqat-signalLine--suggestionDense">
+            <span className="pqat-signalLine__label">Next</span>
             <div className="pqat-signalLine__text">{nextAction}</div>
           </div>
         ) : null}
-        <div style={{ marginTop: tryDup ? 12 : 10, fontSize: '0.875rem', lineHeight: 1.5, color: 'var(--text)' }}>{s.summary}</div>
         {tryDup ? (
-          <div className="pqat-hint" style={{ marginTop: 6, fontSize: 12 }}>
-            Concrete action matches the summary—expand for validation steps and cautions.
-          </div>
-        ) : null}
-        <div className="pqat-signalLine">
-          <span className="pqat-signalLine__label">Why it matters</span>
-          <div className="pqat-signalLine__text" style={{ color: 'var(--text-secondary)' }}>
-            {why}
-          </div>
-        </div>
-        {linkedBottleneck ? (
-          <div className="pqat-signalLine" aria-label="Linked bottleneck">
-            <span className="pqat-signalLine__label">Because of bottleneck</span>
-            <div className="pqat-signalLine__text" style={{ color: 'var(--text-secondary)' }}>
-              #{linkedBottleneck.rank} · {bottleneckClassShortLabel(linkedBottleneck.bottleneckClass)} —{' '}
-              {linkedBottleneck.headline}
-            </div>
-          </div>
+          <div className="pqat-hint pqat-suggestionCardBody__dupHint">Action matches summary — expand for validation.</div>
         ) : null}
       </div>
-      {s.validationSteps?.length ? (
-        <div style={{ marginTop: 10, fontSize: 12, color: 'var(--text-secondary)' }}>
-          <b style={{ color: 'var(--text-h)' }}>Validate · </b>
-          {s.validationSteps[0]}
-          {s.validationSteps.length > 1 ? ` (+${s.validationSteps.length - 1} more in detail)` : ''}
-        </div>
-      ) : null}
-      <div style={{ marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="pqat-suggestionCardBody__actions">
         {target ? (
           <button type="button" className="pqat-btn pqat-btn--sm pqat-btn--primary" onClick={() => jumpToNodeId(target)}>
             Focus {focusLabel}
@@ -165,7 +136,7 @@ function SuggestionCardBody(props: {
           className="pqat-btn pqat-btn--sm pqat-btn--ghost"
           onClick={() => setExpandedOptimizationId(expanded ? null : s.suggestionId)}
         >
-          {expanded ? 'Hide evidence detail' : 'Evidence, cautions, all validation steps'}
+          {expanded ? 'Less' : 'Full evidence'}
         </button>
         <button
           type="button"
@@ -177,20 +148,50 @@ function SuggestionCardBody(props: {
           Copy for ticket
         </button>
       </div>
+      {!expanded ? (
+        <details
+          className="pqat-details pqat-details--muted pqat-suggestionContextFold pqat-suggestionContextFold--dense"
+          data-testid="analyze-suggestion-context-fold"
+        >
+          <summary className="pqat-suggestionContextFold__summary">Context</summary>
+          <div className="pqat-suggestionContextFold__summaryBody">{s.summary}</div>
+          <div className="pqat-signalLine pqat-signalLine--suggestionDense">
+            <span className="pqat-signalLine__label">Why</span>
+            <div className="pqat-signalLine__text pqat-signalLine__text--muted">{why}</div>
+          </div>
+          {linkedBottleneck ? (
+            <div className="pqat-signalLine pqat-signalLine--suggestionDense" aria-label="Linked bottleneck">
+              <span className="pqat-signalLine__label">Bottleneck</span>
+              <div className="pqat-signalLine__text pqat-signalLine__text--muted">
+                #{linkedBottleneck.rank} · {bottleneckClassShortLabel(linkedBottleneck.bottleneckClass)} — {linkedBottleneck.headline}
+              </div>
+            </div>
+          ) : null}
+          {s.validationSteps?.length ? (
+            <div className="pqat-suggestionContextFold__validate">
+              <b>Validate · </b>
+              {s.validationSteps[0]}
+              {s.validationSteps.length > 1 ? ` (+${s.validationSteps.length - 1} more)` : ''}
+            </div>
+          ) : null}
+        </details>
+      ) : null}
       {expanded ? (
-        <div style={{ marginTop: 12, fontSize: 12, lineHeight: 1.55, color: 'var(--text-secondary)' }}>
-          <div style={{ marginBottom: 8 }}>
-            <b>Rationale (evidence link):</b> {s.rationale}
+        <div className="pqat-suggestionFullEvidence" data-testid="analyze-suggestion-full-evidence">
+          <div className="pqat-signalLine pqat-signalLine--suggestionDense pqat-suggestionFullEvidence__first">
+            <span className="pqat-signalLine__label">Rationale</span>
+            <div className="pqat-signalLine__text pqat-signalLine__text--muted">{s.rationale}</div>
           </div>
           {s.details ? (
-            <div style={{ marginBottom: 8, whiteSpace: 'pre-wrap' }}>
-              <b>Technical details:</b> {s.details}
+            <div className="pqat-signalLine pqat-signalLine--suggestionDense">
+              <span className="pqat-signalLine__label">Details</span>
+              <div className="pqat-signalLine__text pqat-signalLine__text--muted pqat-suggestionFullEvidence__preWrap">{s.details}</div>
             </div>
           ) : null}
           {s.cautions?.length ? (
-            <div style={{ marginBottom: 8 }}>
-              <b>Cautions:</b>
-              <ul style={{ margin: '4px 0 0 0', paddingLeft: 18 }}>
+            <div className="pqat-suggestionFullEvidence__block">
+              <div className="pqat-suggestionFullEvidence__blockLbl">Cautions</div>
+              <ul className="pqat-suggestionFullEvidence__list">
                 {s.cautions.map((c) => (
                   <li key={c}>{c}</li>
                 ))}
@@ -198,9 +199,9 @@ function SuggestionCardBody(props: {
             </div>
           ) : null}
           {s.validationSteps?.length ? (
-            <div>
-              <b>Validation steps:</b>
-              <ul style={{ margin: '4px 0 0 0', paddingLeft: 18 }}>
+            <div className="pqat-suggestionFullEvidence__block">
+              <div className="pqat-suggestionFullEvidence__blockLbl">Validate</div>
+              <ul className="pqat-suggestionFullEvidence__list">
                 {s.validationSteps.map((v) => (
                   <li key={v}>{v}</li>
                 ))}
@@ -229,6 +230,10 @@ export function AnalyzeOptimizationSuggestionsPanel(props: {
   triageFocusNodeId?: string | null
   /** Node ids on the primary ranked finding (overlap with suggestion targets). */
   primaryFindingNodeIds?: readonly string[] | null
+  /** Phase 138: graph selection active — frame this band as depth, not a second primary story. */
+  compactBandIntro?: boolean
+  /** Phase 149: suppress misleading “Aligned with Start here” when global triage is demoted. */
+  summaryTriageDemoted?: boolean
 }) {
   const {
     sortedOptimizationSuggestions,
@@ -242,6 +247,8 @@ export function AnalyzeOptimizationSuggestionsPanel(props: {
     primaryTriageFindingId,
     triageFocusNodeId,
     primaryFindingNodeIds,
+    compactBandIntro = false,
+    summaryTriageDemoted = false,
   } = props
 
   const copySuggestion = useCopyFeedback()
@@ -308,16 +315,16 @@ export function AnalyzeOptimizationSuggestionsPanel(props: {
   if (!sortedOptimizationSuggestions.length) {
     return (
       <section
-        className="pqat-panel pqat-panel--detail"
-        style={{ marginBottom: 16, padding: '16px 18px' }}
+        className="pqat-panel pqat-panel--detail pqat-panel--lowerDepth"
+        data-pqat-panel-depth="lower"
+        style={{ marginBottom: 12, minWidth: 0 }}
         aria-label="Optimization suggestions"
         data-testid="analyze-optimization-suggestions-panel"
       >
         <div className="pqat-eyebrow">Next steps</div>
         <h2 style={{ marginTop: 0 }}>Optimization suggestions</h2>
         <p className="pqat-hint" style={{ marginBottom: 0 }}>
-          No suggestions for this snapshot—often means the plan looks unremarkable under current thresholds, or required timing/buffer
-          fields were missing. Try EXPLAIN (ANALYZE, BUFFERS) and re-run if the plan was text-only.
+          No suggestions — unremarkable under thresholds or missing timing/buffers. Re-run with ANALYZE, BUFFERS if the plan was text-only.
         </p>
       </section>
     )
@@ -327,6 +334,7 @@ export function AnalyzeOptimizationSuggestionsPanel(props: {
     const expanded = expandedOptimizationId === s.suggestionId
     const alignsWithStartHere = suggestionAlignsWithAnalyzeTriage(s, triageSuggestionCtx)
     const isTriageScrollTarget = Boolean(triageScrollTargetSuggestionId && s.suggestionId === triageScrollTargetSuggestionId)
+    const showStartHereTriageCue = !summaryTriageDemoted && !compactBandIntro
     return (
       <SuggestionCardBody
         key={s.suggestionId}
@@ -339,6 +347,7 @@ export function AnalyzeOptimizationSuggestionsPanel(props: {
         bottleneckByInsightId={bottleneckByInsightId}
         isTopLeverageCard={topLeverageId !== null && s.suggestionId === topLeverageId}
         alignsWithStartHere={alignsWithStartHere}
+        showStartHereTriageCue={showStartHereTriageCue}
         isTriageScrollTarget={isTriageScrollTarget}
         analysisId={analysisId}
         copySuggestion={copySuggestion}
@@ -346,81 +355,102 @@ export function AnalyzeOptimizationSuggestionsPanel(props: {
     )
   }
 
+  const suggestionListBody = useVirtual ? (
+    <VirtualizedListColumn
+      ref={suggestionListRef}
+      count={virtualRows.length}
+      estimateSize={suggestionVirtualRowEstimateSize(virtualRows[0]!)}
+      getItemSize={(i) => suggestionVirtualRowEstimateSize(virtualRows[i]!)}
+      maxHeight="min(520px, 55vh)"
+      scrollContainerTestId="analyze-suggestions-virtual-scroller"
+      aria-label="Optimization suggestions (scroll for more)"
+    >
+      {(i) => {
+        const row = virtualRows[i]!
+        if (row.kind === 'header') {
+          return (
+            <div
+              key={row.key}
+              className="pqat-suggestionVirtualHeader"
+              style={{
+                fontSize: '0.75rem',
+                fontWeight: 750,
+                letterSpacing: '0.04em',
+                textTransform: 'uppercase',
+                color: 'var(--text-secondary)',
+                padding: '6px 2px 4px',
+              }}
+            >
+              {row.label}
+            </div>
+          )
+        }
+        return renderSuggestionCard(row.suggestion)
+      }}
+    </VirtualizedListColumn>
+  ) : (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {groups.map((g) => (
+        <div key={g.familyKey}>
+          {g.familyLabel ? (
+            <div
+              style={{
+                fontSize: '0.75rem',
+                fontWeight: 750,
+                letterSpacing: '0.04em',
+                textTransform: 'uppercase',
+                color: 'var(--text-secondary)',
+                marginBottom: 8,
+              }}
+            >
+              {g.familyLabel}
+            </div>
+          ) : null}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {g.items.map((s) => renderSuggestionCard(s))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+
   return (
     <section
-      className="pqat-panel pqat-panel--detail"
-      style={{ marginBottom: 16, padding: '16px 18px' }}
+      className={`pqat-panel pqat-panel--detail pqat-panel--lowerDepth${compactBandIntro ? ' pqat-optimizationPanel--depthBand pqat-optimizationPanel--stageQuiet' : ''}`}
+      data-pqat-panel-depth="lower"
+      style={{ marginBottom: 12, minWidth: 0 }}
       aria-label="Optimization suggestions"
       data-testid="analyze-optimization-suggestions-panel"
+      data-pqat-suggestions-summary-demoted={summaryTriageDemoted ? '1' : '0'}
+      data-pqat-suggestions-stage={compactBandIntro ? 'supporting' : 'default'}
+      data-pqat-suggestions-thread-defer={compactBandIntro ? '1' : '0'}
     >
-      <div className="pqat-eyebrow">Next steps</div>
-      <h2 style={{ marginTop: 0 }}>Optimization suggestions</h2>
       {copySuggestion.status ? (
         <div className="pqat-hint" role="status" aria-live="polite" aria-atomic="true" style={{ marginBottom: 8 }}>
           {copySuggestion.status}
         </div>
       ) : null}
-      <p className="pqat-hint" style={{ marginBottom: 12 }}>
-        Ordered by priority and evidence. Each card’s highlighted action line is the first concrete move; expand for cautions and
-        validation—not guaranteed fixes.
-      </p>
-      {useVirtual ? (
-        <VirtualizedListColumn
-          ref={suggestionListRef}
-          count={virtualRows.length}
-          estimateSize={suggestionVirtualRowEstimateSize(virtualRows[0]!)}
-          getItemSize={(i) => suggestionVirtualRowEstimateSize(virtualRows[i]!)}
-          maxHeight="min(520px, 55vh)"
-          scrollContainerTestId="analyze-suggestions-virtual-scroller"
-          aria-label="Optimization suggestions (scroll for more)"
+      {compactBandIntro ? (
+        <details
+          className="pqat-details pqat-details--muted pqat-suggestionsThreadDefer"
+          data-testid="analyze-suggestions-thread-defer"
         >
-          {(i) => {
-            const row = virtualRows[i]!
-            if (row.kind === 'header') {
-              return (
-                <div
-                  key={row.key}
-                  className="pqat-suggestionVirtualHeader"
-                  style={{
-                    fontSize: '0.75rem',
-                    fontWeight: 750,
-                    letterSpacing: '0.04em',
-                    textTransform: 'uppercase',
-                    color: 'var(--text-secondary)',
-                    padding: '6px 2px 4px',
-                  }}
-                >
-                  {row.label}
-                </div>
-              )
-            }
-            return renderSuggestionCard(row.suggestion)
-          }}
-        </VirtualizedListColumn>
+          <summary className="pqat-suggestionsThreadDefer__summary">
+            <span className="pqat-suggestionsThreadDefer__label">Experiments</span>
+            <span className="pqat-suggestionsThreadDefer__count">{normalized.length}</span>
+            <span className="pqat-srOnly"> — optimization suggestions</span>
+          </summary>
+          <div className="pqat-suggestionsThreadDefer__body">{suggestionListBody}</div>
+        </details>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {groups.map((g) => (
-            <div key={g.familyKey}>
-              {g.familyLabel ? (
-                <div
-                  style={{
-                    fontSize: '0.75rem',
-                    fontWeight: 750,
-                    letterSpacing: '0.04em',
-                    textTransform: 'uppercase',
-                    color: 'var(--text-secondary)',
-                    marginBottom: 8,
-                  }}
-                >
-                  {g.familyLabel}
-                </div>
-              ) : null}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {g.items.map((s) => renderSuggestionCard(s))}
-              </div>
-            </div>
-          ))}
-        </div>
+        <>
+          <div className="pqat-eyebrow">Next steps</div>
+          <h2 style={{ marginTop: 0 }}>Optimization suggestions</h2>
+          <p className="pqat-hint pqat-hint--tight" style={{ marginBottom: 12 }} data-testid="analyze-optimization-suggestions-intro">
+            Priority order · expand for validation and cautions.
+          </p>
+          {suggestionListBody}
+        </>
       )}
     </section>
   )

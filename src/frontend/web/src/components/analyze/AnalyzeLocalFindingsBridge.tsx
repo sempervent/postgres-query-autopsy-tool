@@ -15,8 +15,23 @@ import {
 export function AnalyzeLocalFindingsBridge(props: {
   findings: AnalysisFinding[]
   onSeeInRankedList: (findingId: string) => void
+  /** Phase 142: graph-primary selected column — shorter cue, less overlap with graph issue band. */
+  terse?: boolean
+  /** Phase 144: graph band write-up picker handles Ranked choice — avoid duplicate bridge buttons. */
+  graphBandHandlesRankedChoice?: boolean
+  /** Phase 145: graph band remembers the write-up per node for this analysis session. */
+  graphBandRemembersWriteupPick?: boolean
+  /** Phase 146: active thread is a non-strongest picked write-up — avoid implying strongest is the live path. */
+  chosenThreadOverridesStrongest?: boolean
 }) {
-  const { findings, onSeeInRankedList } = props
+  const {
+    findings,
+    onSeeInRankedList,
+    terse = false,
+    graphBandHandlesRankedChoice = false,
+    graphBandRemembersWriteupPick = false,
+    chosenThreadOverridesStrongest = false,
+  } = props
   const n = findings.length
 
   if (n === 0) {
@@ -30,6 +45,37 @@ export function AnalyzeLocalFindingsBridge(props: {
   const top = findings[0]!
   const maxSev = maxSeverityInFindings(findings)
 
+  if (n >= 2 && terse && graphBandHandlesRankedChoice) {
+    return (
+      <div
+        className="pqat-localEvidenceBridge pqat-localEvidenceBridge--graphPickerHint"
+        data-testid="analyze-local-evidence-bridge"
+        role="note"
+        aria-label="Open ranked write-ups from the graph band"
+      >
+        <p
+          className="pqat-hint pqat-hint--tight"
+          style={{ margin: 0 }}
+          data-testid="analyze-local-evidence-bridge-graph-picker-hint"
+        >
+          {chosenThreadOverridesStrongest ? (
+            <>
+              {n} citations — <strong>Picked write-up</strong> in graph band (not strongest here).
+            </>
+          ) : graphBandRemembersWriteupPick ? (
+            <>
+              {n} citations — pick write-up in graph band; full text in Ranked.
+            </>
+          ) : (
+            <>
+              {n} citations — graph band above; full rows in Ranked.
+            </>
+          )}
+        </p>
+      </div>
+    )
+  }
+
   if (n === 1) {
     return (
       <div
@@ -39,7 +85,7 @@ export function AnalyzeLocalFindingsBridge(props: {
         aria-label="Optional full write-up in Ranked list"
       >
         <p className="pqat-hint pqat-hint--tight" style={{ margin: 0 }}>
-          The plan band above states the issue; Ranked has the full write-up and controls.
+          Full write-up in Ranked.
         </p>
         <button
           type="button"
@@ -48,7 +94,7 @@ export function AnalyzeLocalFindingsBridge(props: {
           aria-label={ariaLabelFullWriteUpInRankedList(top.title)}
           onClick={() => onSeeInRankedList(top.findingId)}
         >
-          {evidenceNavCopy.fullWriteUpInRanked}
+          {evidenceNavCopy.openRankedFinding}
         </button>
       </div>
     )
@@ -66,7 +112,9 @@ export function AnalyzeLocalFindingsBridge(props: {
           Up to {severityLabel(maxSev)}
         </span>
         <span className="pqat-localEvidenceBridge__text">
-          {n} issues cite this operator — Ranked lists them in score order (strongest matches the plan band above).
+          {terse
+            ? `${n} citations — strongest matches graph band.`
+            : `${n} citations in Ranked — strongest matches graph band; others one click.`}
         </span>
       </div>
       <div className="pqat-localEvidenceBridge__actions">
@@ -77,7 +125,7 @@ export function AnalyzeLocalFindingsBridge(props: {
           aria-label={ariaLabelOpenStrongestInRankedList(top.title)}
           onClick={() => onSeeInRankedList(top.findingId)}
         >
-          {evidenceNavCopy.openStrongestWriteUpInRanked}
+          {evidenceNavCopy.openRankedFinding}
         </button>
       </div>
     </div>

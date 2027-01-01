@@ -46,6 +46,40 @@ describe('buildGraphNodeIssueSummary', () => {
     expect(out?.severity).toBe(3)
     expect(out?.problemTitle).toContain('Seq scan')
     expect(out?.whyMatters.length).toBeGreaterThan(10)
-    expect(out?.inspectNextLine).toMatch(/Selected node|Ranked/i)
+    expect(out?.inspectActionLine.length).toBeGreaterThan(20)
+    expect(out?.inspectSupportLine).toMatch(/Ranked/i)
+  })
+
+  it('investigation mode uses compact inspect lines', () => {
+    const out = buildGraphNodeIssueSummary(
+      [
+        F({
+          findingId: 'a',
+          ruleId: 'F.seq-scan-concern',
+          title: 'Seq scan dominates cost',
+          severity: 3,
+          summary: 'Most time is spent reading heap pages. Index may help.',
+        }),
+      ],
+      { investigationActive: true },
+    )
+    expect(out?.inspectActionLine).toMatch(/Verify filters|planned vs actual/i)
+    expect(out?.inspectActionLine.length).toBeLessThanOrEqual(120)
+    expect(out?.secondaryLocalCue).toBeNull()
+  })
+
+  it('Phase 143: adds secondaryLocalCue when multiple findings cite the node', () => {
+    const out = buildGraphNodeIssueSummary([
+      F({ findingId: 'a', title: 'First ranked title', severity: 3, summary: 's1' }),
+      F({ findingId: 'b', title: 'Second ranked signal is longer than typical', severity: 2, summary: 's2' }),
+    ])
+    expect(out?.secondaryLocalCue).toMatch(/^Also watch · /)
+    expect(out?.secondaryLocalCue).toContain('Second ranked signal')
+    const out3 = buildGraphNodeIssueSummary([
+      F({ findingId: 'a', title: 'A', severity: 3 }),
+      F({ findingId: 'b', title: 'B', severity: 2 }),
+      F({ findingId: 'c', title: 'C', severity: 1 }),
+    ])
+    expect(out3?.secondaryLocalCue).toMatch(/\+1 more cite this node/)
   })
 })

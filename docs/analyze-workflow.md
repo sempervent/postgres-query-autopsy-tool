@@ -1,4 +1,44 @@
-# Analyze Workflow
+# Analyze workflow
+
+Turn a **single** PostgreSQL execution plan into ranked findings, a navigable plan graph, and
+actionable next steps—optimized for **“which branch is hot, and what evidence says so?”**
+
+## Portfolio walkthrough
+
+1. Capture with `EXPLAIN (ANALYZE, BUFFERS, VERBOSE, FORMAT JSON)` when you can—see
+   [EXPLAIN vs EXPLAIN ANALYZE](capturing-explain-json.md#explain-without-analyze-shape-only-vs-executes-the-query).
+2. Paste into **Input plan**, or use synthetic
+   [`simple_seq_scan.json`](fixtures/synthetic/simple_seq_scan.json) / **Try example** chips.
+3. Click **Analyze**. Start at **Primary** triage in the summary, then use the **plan workspace**
+   (graph or text) and the **Ranked** findings column for full write-ups.
+
+```mermaid
+flowchart LR
+  IN[Paste plan JSON] --> RUN[Analyze]
+  RUN --> TRI[Summary triage]
+  RUN --> WS[Plan workspace]
+  RUN --> RK[Ranked findings]
+  WS -->|select node| RK
+```
+
+| Surface | Role |
+|---------|------|
+| Summary | **Primary** finding / inspect lane; plan briefing |
+| Plan workspace | Graph or text tree; **live thread** issue band when you focus a node |
+| Ranked findings | Full evidence, explanations, optimization suggestions |
+
+### Screenshots (synthetic simple seq scan)
+
+![Analyze summary triage](images/portfolio/analyze-summary.png)
+
+![Analyze plan workspace](images/portfolio/analyze-workspace.png)
+
+---
+
+## Contributor reference — UI phases
+
+Phase notes below are for maintainers and regression QA. Product readers can stop after the
+walkthrough.
 
 ## Input
 
@@ -148,7 +188,7 @@
 - **Shelf navigator:** Two preview slots + `<details>` for additional ranked titles; `role="region"`, polite **`aria-live`** count; per-finding actions set **`graphPivotFindingId`** (visible labels refined in **Phase 125**).
 - **Selected node:** Readout kicker **Operator** (was “Operator in focus”).
 - **Copy trim:** Plan workspace graph/text hint; **Findings** intro.
-- **E2E (Phase 137 name):** graph click shows **`analyze-graph-issue-summary`** + local shelf; **`#analyze-ranked-findings`** is not focused until an explicit open/skip; no **Continues from plan** until pivot.
+- **E2E (Phase 137–138):** graph click shows **`analyze-graph-issue-summary`** + local shelf; **`#analyze-ranked-findings`** is not focused until an explicit open/skip; no **Continues from plan** until pivot; Phase **138** scopes **Inspect next** text to the issue summary (**`exact: true`**) vs the plan-guide heading **Where to inspect next**.
 
 ## Stronger workspace band, smarter bridge, go-deeper cues (Phase 125)
 
@@ -234,9 +274,218 @@
 - **Layout:** **`pqat-graphInvestigationStack--fillsColumn`** lets the graph frame share flex height with the new readout in paired mode; default graph min-height slightly lower so the investigation band balances text vs canvas.
 - **E2E:** Graph click asserts **`analyze-graph-issue-summary`** + **`#analyze-ranked-findings`** is **not** **`document.activeElement`** until an explicit open/skip.
 
+### Phase 138 — graph-primary narrative, demoted rail and lower band
+
+- **Primary explanation in-band:** **`graphIssueInspectNext`** maps finding **`ruleId`** fragments to a concrete **Inspect next** action + short support line; **`AnalyzeGraphIssueSummary`** surfaces them with a primary CTA **`analyze-graph-issue-open-selected-detail`** (Timings & I/O in Selected node) without requiring Ranked first.
+- **Plan guide digest:** With a graph node selected (medium/wide), **`AnalyzePlanGuideRail`** **`railDigestMode`** collapses overlapping readout (briefing/metrics, next-steps preview, long bottleneck text) so the rail supports the graph instead of restating it (**`data-pqat-rail-digest="1"`**).
+- **Lower band as depth:** **`AnalyzeFindingsPanel`** / **`AnalyzeOptimizationSuggestionsPanel`** use shorter **Depth**-style intros and panel modifiers; **`data-pqat-analyze-lower-band="graph-focus"`** when the graph owns the thread.
+- **Selected node:** Anchor **`#analyze-selected-node-anchor`** for focus from the graph; parallel prose moves under **`<details>`** when the workspace already shows the primary issue readout.
+- **E2E:** Assert **Inspect next** inside **`analyze-graph-issue-summary`** with **`exact: true`** (heading **Where to inspect next** contains the substring **inspect next**).
+
+### Phase 139 — graph-selected quiet mode (progressive disclosure)
+
+- **Workspace:** With a node selected, ranked previews under the graph fold into **`analyze-graph-local-shelf-fold-summary`** (optional depth); customize-workspace prose moves under **Workspace layout** **`<details>`**; **`data-pqat-plan-workspace-focus="1"`** on the plan workspace shell.
+- **Summary:** **`pqat-summaryDeck--graphSelected`** — **Then scan** hidden while a node is selected; **Start here** collapses to a one-line **`<details>`** summary (full band inside); plan briefing hint shortens. Ordered **inspect steps** in Summary stay visible so post-Analyze flows (auto root selection) are not broken.
+- **Rail digest:** Beside workspace + selection, **Plan narrative**, **Main bottlenecks**, **Jump targets**, **Top findings**, and triage echo prose default to closed **`<details>`**; **Open Start here …** buttons remain visible.
+- **Lower band:** **`rankedSuppressIntro`** removes the Ranked intro blurb when a node is selected; **Next steps** drops its depth intro when **`compactBandIntro`**.
+- **E2E:** Graph-click path asserts the folded local shelf summary is visible.
+
+### Phase 140 — intentional graph investigation (quiet chrome after user focus)
+
+- **Problem:** After **Analyze**, **`rootNodeId`** is selected immediately, so Phase 139 “graph-selected” quieting could engage before the user chose anything in the plan.
+- **State:** **`AnalyzePage`** keeps **`userGraphInvestigationActive`** — set **`true`** on **`jumpToNodeId`** (graph click, graph search hit, **Open in plan**, triage jump, **`?node=`** URL sync, **Analyze** with **`node=`** hint before strip), on **text-tree** selection (**`id != null`**), and **`false`** on **Clear**, new **Analyze** (until success), and when **`analysisId`** changes; root-only default after a fresh run leaves it **`false`**.
+- **Gating:** **`investigationChromeQuiet`** on **`AnalyzeSummaryCard`** / **`AnalyzePlanWorkspacePanel`** drives **`pqat-summaryDeck--graphSelected`**, folded workspace shelf, workspace focus attrs, **`railDigestMode`**, **`data-pqat-analyze-workspace-focus`**, paired grid bias, **`data-pqat-analyze-lower-band`**, **`rankedSuppressIntro`** / **`rankedDepthLayout`** / **`compactBandIntro`**, and **`localEvidencePrimaryInWorkspace`** on **`AnalyzeSelectedNodePanel`** — all require **`userGraphInvestigationActive`**, not **`selectedNodeId`** alone.
+- **Contract:** **`data-pqat-analyze-graph-investigation="idle"`** | **`"active"`** on the Analyze page root for tests. **Phase 143:** **`data-pqat-analyze-investigation-via="none"`** | **`"canvas"`** | **`"text"`** — canvas path is graph/search/deep-link/**`node=`** hint; text path is text-tree selection.
+- **First load:** Summary keeps the open **Start here** band and **Then scan** until the user focuses the plan; plan briefing hint orients (“Pick a node in the plan…”).
+
+### Phase 141 — actionable graph investigation (command band + less duplicate Ranked CTAs)
+
+- **Issue band (`AnalyzeGraphIssueSummary`):** When **`graphInvestigationActive`** (same flag as workspace **`investigationChromeQuiet`** / **`userGraphInvestigationActive`**), label **Do this next**; **`inspectNextFromFinding(..., { investigationActive })`** returns shorter inspect lines per common **`ruleId`** patterns; primary **`analyze-graph-issue-open-selected-detail`** → **See this node’s metrics**; secondary **`analyze-graph-issue-open-ranked-top`** → **Open full finding in Ranked** (top local finding). Band gets **`pqat-graphIssueSummary--investigation`** for stronger chrome.
+- **Shelf:** **`hideTopFindingRankedButton`** removes the duplicate Ranked jump on the first preview row; fold summary may read **Other citations**; extra rows use **Jump to ranked row** (**`evidenceNavCopy`**).
+- **Selected node:** Readout kicker **This node** (vs **Operator**) when workspace owns local evidence; **`AnalyzeLocalFindingsBridge`** copy shortened; CTA **Open ranked finding** (single and multi).
+- **Presentation:** **`buildGraphNodeIssueSummary(findings, { investigationActive })`** passes through to **`graphIssueInspectNext`**.
+
+### Phase 142 — tighter graph investigation lane + graph→Ranked continuity
+
+- **Issue band:** Active investigation folds **Why it matters** + inspect support under **`analyze-graph-issue-why-fold`** (default closed); **Next for this thread** (Phase **157**, was **Do this next**) shows the imperative line only; secondary CTA label **Full write-up in Ranked**; ranked open passes **`fromGraphIssueBand`** into **`focusFindingInList`**.
+- **Ranked:** **`graphPivotFromIssueBand`** on **`AnalyzePage`** → **`AnalyzeFindingsPanel`**; thread hint **`Issue thread · full write-up`** (Phase **157**; with reopened suffix when **`analyzeRankedHandoffOrigin === 'link'`**); arrival cue references the **live thread** issue; pivot row **`data-pqat-graph-pivot-from-issue-band="1"`** + matching **`aria-label`** tail.
+- **Nearby competition:** Workspace shelf **`omitPreviewSummaries`** when **`investigationChromeQuiet`**; **`AnalyzeLocalFindingsBridge`** **`terse`** when **`localEvidencePrimaryInWorkspace`**.
+- **Chrome:** **`pqat-graphIssueSummary__actionRow:has(> :only-child)`** so a single CTA spans intentionally.
+
+### Phase 143 — richer graph workspace + multi-finding awareness
+
+- **Issue band:** **`buildGraphNodeIssueSummary`** adds **`secondaryLocalCue`** when **≥2** findings cite the node (**Also watch · … · +N more**); investigation shows **inline “Why it matters · …”** (**`analyze-graph-issue-why-inline`**) + optional cue + **Supporting detail** **`<details>`** (inspect support only). **Phase 144** replaces the single **Strongest write-up** button with **Write-up in Ranked** **select + Open** when **≥2** citations (default remains strongest).
+- **Ranked continuity:** **`graphPivotLocalCitationCount`** from graph-band open → **`analyzeRankedPivotThreadLabel`** (**Strongest local · N citations · full write-up**, Phase **157**) and **`analyzeRankedGraphBandArrivalCue`** for the arrival line when **N≥2**.
+- **Canvas vs text:** **`planInvestigationViaCanvas`** on **`AnalyzePage`**; workspace shelf **`omitPreviewSummaries`** only when **`investigationChromeQuiet && planInvestigationViaCanvas`** (text-tree keeps title+summary previews for secondary findings).
+
+### Phase 144 — multi-finding graph branching + calmer shelf/bridge
+
+- **Issue band:** When **≥2** findings cite the node and investigation is active, **one** compact **Write-up in Ranked** control (**`analyze-graph-issue-ranked-branch`**) — **`<select>`** (default **Strongest · …**) + **Open** — calls **`focusFindingInList`** with **`graphPivotFromIssueBandNonPrimary`** when a non-strongest row is chosen. **Also watch** gains a short **Pick another write-up below** tail when **N≥2** (Phase 145: **Change write-up below** when a non-strongest path is active).
+- **Ranked continuity:** **`graphPivotFromIssueBandNonPrimary`** → **`analyzeRankedPivotThreadLabel`** and **`analyzeRankedGraphBandArrivalCue(..., { openedNonPrimary })`**; pivot row **`data-pqat-graph-pivot-tier`** **`strongest`** | **`alternate`** when **N≥2** and pivot is from the graph band. **Phase 145** refines non-primary copy to **Chosen thread · full write-up** (Phase **157** wording; thread + arrival) so Ranked matches an explicit graph-band choice.
+- **Shelf demotion (canvas + multi):** **`graphBandBranchesRanked`** → **`suppressWorkspaceRankedRowButtons`** on **`AnalyzeLocalFindingsShelf`** — titles only (**Citation titles**), no per-row / **Other titles** Ranked buttons; truncation cue points at the graph band.
+- **Bridge:** **`graphBandHandlesRankedChoice`** — terse hint only (no duplicate **Open ranked finding** buttons) when the graph band owns the choice.
+- **Types:** **`analyzeGraphRankedHandoffOpts.ts`** — shared opts for graph-band → Ranked handoff.
+
+### Phase 145 — remembered graph-band write-up + chosen-vs-strongest clarity
+
+- **Session memory (canvas graph only):** **`AnalyzePage`** keeps **`graphBandRankedPickByNodeId`** keyed by **`selectedNodeId`**, cleared on new **`analysisId`**, **Clear**, and successful **Analyze** start; **`canvasSessionRankedFindingId`** feeds **`AnalyzePlanWorkspacePanel`** only when **`treeMode === 'graph'`** and **`planInvestigationViaCanvas`** — text-tree mode does not restore picks. **`rememberCanvasGraphBandPick`** runs on select change, band **Open**, and **`focusFindingInList`** when **`fromGraphIssueBand`** + canvas.
+- **Issue band:** **`AnalyzeGraphIssueSummary`** syncs the **select** from **`sessionRankedFindingId`**; compact **Chosen write-up** cue (**`analyze-graph-issue-chosen-path-cue`**) + **Open chosen** when the remembered or selected row is not strongest.
+- **Bridge:** **`graphBandRemembersWriteupPick`** — one line that the graph band **remembers your pick per node** (same gate as **`graphBandBranchesRanked`**).
+- **Ranked:** Thread/arrival strings use **Chosen thread · full write-up** (Phase **157**) for non-primary graph-band pivots (honest continuity with remembered alternates).
+
+### Phase 146 — active local thread coherence (chosen vs strongest)
+
+- **Resolution:** **`resolveActiveLocalThread`** (**`analyzeActiveLocalThread.ts`**) — **`activeFindingId`** = valid remembered graph-band id when present, else strongest local row; **`chosenOverridesStrongest`** when those differ.
+- **`AnalyzePage`** — derives **`activeLocalThread`** from **`findingsForSelectedNode`** + **`canvasSessionRankedFindingId`**; passes **`activeLocalFindingId`** + **`chosenThreadOverridesStrongest`** into **`AnalyzePlanWorkspacePanel`** and **`chosenThreadOverridesStrongest`** into **`AnalyzeSelectedNodePanel`** (bridge copy).
+- **Shelf:** **`AnalyzeLocalFindingsShelf`** marks the preview row for the active thread (**`data-pqat-local-preview-active-thread`** + **`pqat-localFindingPreview--activeThread`**); truncation under graph-band suppression mentions **score order** vs **picked citation** when **`chosenThreadOverridesStrongest`**.
+- **Bridge:** **`chosenThreadOverridesStrongest`** — terse graph-picker hint states the band is on the **picked write-up** (not strongest rank) instead of default “remembers pick” copy alone.
+- **Hidden Ranked:** When **Findings** is layout-hidden but canvas + chosen thread + **N≥2**, **`analyze-workspace-hidden-ranked-chosen-cue`** under the plan workspace points users to **Customize** to show **Findings**; Phase **150** adds **`analyze-workspace-show-findings-panel`** to turn **Findings** back on directly.
+
+### Phase 147 — chosen thread in guide rail + calmer triage echo (orientation coherence)
+
+- **Plan guide:** **`AnalyzePlanGuideRail`** receives **`activeLocalFindingId`** + **`chosenThreadOverridesStrongest`**. When the remembered graph-band pick is a non-strongest local citation, **Top findings** preview orders that finding first; the selection snapshot can show **Local thread** instead of restating only the global top signal. If the active local thread’s finding id differs from the summary **Start here** primary finding, the rail’s triage echo gets a short conflict note (**`analyze-rail-triage-local-thread-conflict`**) and skips the redundant **Open Start here finding in list** control (both still exist in **Ranked** / summary).
+- **Selected node:** **`activeLocalFindingId`** on **`AnalyzeSelectedNodePanel`**; **`shouldSuppressSelectedNodeTriageContinuityCue`** hides the **Same focus as Start here** strip when the chosen local thread disagrees with triage’s primary finding — avoids pulling the user back to a strongest-only story after an explicit alternate pick.
+- **Workspace:** Hidden-Findings chosen-thread cue copy shortened (same test id).
+
+### Phase 148 — summary deck defers when local thread diverges from global triage
+
+- **Global vs local:** **Start here** / **Then scan** stay the default first-load orientation; when the canvas graph is following a **non-strongest** local write-up whose finding id **differs** from the summary primary (**`shouldSuppressSelectedNodeTriageContinuityCue`**), **`AnalyzeSummaryCard`** folds the hero takeaway into **Plan triage · …** (**`<details>`**, same pattern as graph-quiet) and sets **`data-pqat-summary-triage-demoted="1"`** — no extra prose.
+- **Then scan:** **`filterScanSignalsForActiveLocalThread`** removes rows that duplicate the **active local finding** so the strip does not restate the thread the graph band already owns.
+- **Plan briefing hint:** Uses the shorter “plan issue band leads…” line whenever graph investigation is quiet **or** that same local-vs-triage conflict fires — calmer coexistence with the graph band.
+- **`AnalyzePage`** passes **`chosenThreadOverridesStrongest`**, **`activeLocalFindingId`**, **`triagePrimaryFindingId`** into **`AnalyzeSummaryCard`**.
+
+### Phase 149 — demoted-summary orientation + lower-band honesty
+
+- **Summary (folded):** When **`data-pqat-summary-triage-demoted="1"`**, the **`<details>`** body adds **`analyze-summary-demoted-orient`** (global start vs **plan issue band** vs **Ranked**). If **Then scan** is empty after filtering, **`analyze-summary-then-scan-quiet`** points at **Ranked findings**.
+- **Ranked:** **`summaryTriageDemoted`** (same predicate as **`shouldSuppressSelectedNodeTriageContinuityCue`**) + graph-quiet intro → **`analyze-ranked-demoted-summary-wayfind`** — one line that full write-ups (including the plan-issue-band thread) live in this panel.
+- **Optimization suggestions:** **`summaryTriageDemoted`** suppresses the **Aligned with Start here** chip; section exposes **`data-pqat-suggestions-summary-demoted`** for tests (`0`/`1`).
+- **Selected node:** **Top-ranked … Start here** inline cue is suppressed when **`triageConflictsWithChosenThread`** (same predicate), reusing hoisted scope.
+
+### Phase 150 — wayfinding between global start, plan issue band, and Ranked
+
+- **Anchors:** **`analyzeWayfindingAnchors`** defines **`ANALYZE_PLAN_ISSUE_BAND_ANCHOR_ID`** on **`AnalyzeGraphIssueSummary`** (`analyze-plan-issue-band`, focusable for programmatic focus after jumps).
+- **Demoted summary:** **`analyze-summary-jump-plan-band`** + **`analyze-summary-open-global-start`** (inside **`analyze-summary-demoted-orient`** block) — compact movement without new banners; **`AnalyzePage`** **`jumpToPlanIssueBand`** reveals **workspace** if needed, then scrolls/focuses the issue band.
+- **Ranked:** **`analyze-ranked-jump-active-writeup`** beside **`analyze-ranked-demoted-summary-wayfind`**; **`jumpToRankedForActiveThread`** reveals **findings** if layout-hidden, scrolls the Ranked region, then **`focusFindingInList`** with graph-band continuity when the canvas local thread applies (honest thread labels).
+- **Hidden Ranked:** **`analyze-workspace-hidden-ranked-chosen-cue`** adds **`analyze-workspace-show-findings-panel`** → **`layoutApi.setVisibility('findings', true)`**.
+
+### Phase 151 — immediate demoted movement + unified Ranked jumps
+
+- **Demoted quick row (layout superseded in Phase 153):** When **`data-pqat-summary-triage-demoted="1"`**, compact **Live thread** / **Ranked** / **Global start** actions stay available with the fold closed; Phase **153** moves them out of **`<summary>`** for valid HTML.
+- **Hidden workspace:** **`analyze-summary-hidden-workspace-cue`** + **Show workspace** when demoted conflict is active and **workspace** is layout-hidden.
+- **Ranked region:** **`analyzeRankedRegionNav.scrollAnalyzeRankedRegionIntoView`** + **`ANALYZE_RANKED_FINDINGS_ANCHOR_ID`** in **`analyzeWayfindingAnchors`** — **`SkipToRankedFindingsLink`** and **`jumpToRankedForActiveThread`** share the same scroll/focus behavior.
+- **Lower band:** **`analyze-ranked-jump-active-writeup`** label **Open Ranked write-up** (aligned with summary **Ranked**).
+- **Hidden Selected node:** **`analyze-workspace-hidden-selected-node-cue`** + **`analyze-workspace-show-selected-node-panel`** when graph investigation is active, a node is selected, **See metrics** exists, and **Selected node** is layout-hidden.
+
+### Phase 152 — unified movement helpers + coherent hidden-surface recovery
+
+- **Plan issue band:** **`analyzePlanBandNav`** — **`scrollAnalyzePlanIssueBandIntoView`** / **`scrollAnalyzePlanIssueBandIntoViewWithRetry`** (graph-frame fallback when the issue **`<section>`** has not mounted yet). **`AnalyzePage`** **`jumpToPlanIssueBand`** routes through the retry helper after revealing **workspace**.
+- **Ranked region:** **`scrollAnalyzeRankedRegionIntoViewWithRetry`** (same scroll/focus as single-shot) — **`jumpToRankedForActiveThread`**, **`SkipToRankedFindingsLink`**, and **`scrollToPrimaryFindingRow`** use it when the **Findings** column was just shown.
+- **Selected node detail:** **`ANALYZE_SELECTED_NODE_ANCHOR_ID`** in **`analyzeWayfindingAnchors`** + **`scrollAnalyzeSelectedNodeDetailIntoView`** (**`analyzeSelectedNodeNav.ts`**) — **`openSelectedNodeDetailFromGraph`** delegates here.
+- **Ranked opens:** **`focusFindingInList`** reveals **findings** when hidden so graph band / shelf / bridge / demoted Ranked share the same “surface visible before pivot” rule as **`jumpToRankedForActiveThread`**.
+- **Hidden summary:** **`analyze-summary-hidden-recovery-cue`** + **Show summary** when **`summaryTriageDemoted`** is true but the **summary** panel is layout-hidden (compact presets) — restores **Live thread** / **Ranked** quick moves without a global banner.
+- **Demoted fold a11y:** Controlled **`<details open>`** for the demoted conflict path; **`aria-expanded`** + **`aria-controls`** on **`<summary>`**; fold body **`id`** **`analyze-summary-takeaway-fold-body`**; **Global start** focuses first in-fold control when opened programmatically.
+- **Hidden-surface copy:** Workspace cues align on **Show Ranked** / **Show workspace** / **Show Selected node** language and tie recovery to the same movement verbs as visible controls. Phase **154** adds shared **`pqat-hiddenRegionRecovery`** styling and parallel **… hidden — use Show …** phrasing across summary + workspace recovery rows.
+
+### Phase 153 — structurally sound demoted summary + stable plan-band anchor
+
+- **Demoted conflict shell:** **`analyze-summary-demoted-shell`** — **`<details>`** contains only disclosure text in **`<summary>`** (no nested **`button`**); **`analyze-summary-demoted-quick`** is a sibling **`role="toolbar"`** with **Live thread** / **Ranked** / **Global start** so toggling the fold never fights action clicks.
+- **Graph-quiet demotion:** Non-conflict demotion still uses a single **`<details>`** without the toolbar (no nested interactive content in **`<summary>`**).
+- **Plan issue band anchor:** **`AnalyzeGraphIssueSummary`** always renders **`#analyze-plan-issue-band`** — full band, **empty** state, or **neutral** band (**`data-pqat-graph-issue-band="neutral"`**) when **`buildGraphNodeIssueSummary`** returns **`null`** (defensive), instead of omitting the section.
+- **Styling:** **`pqat-graphIssueSummary--neutralBand`** + **`pqat-graphIssueSummary__neutralBody`** — quiet dashed band consistent with the empty state.
+
+### Phase 154 — visible wayfinding polish + calmer destinations
+
+- **Demoted shell:** **`pqat-summaryDemotedToolbar`** groups **Live thread** / **Ranked** / **Global start** with light bordered chrome; **`pqat-summaryTakeawayDemotedShell`** stacks vertically at **≤520px** so the disclosure and toolbar do not fight for width.
+- **Arrival cue:** **`flashMovementArrivalCue`** (**`analyzeMovementArrivalCue.ts`**) applies a short **`pqat-movementArrivalCue`** emphasis after **`analyzePlanBandNav`**, **`analyzeRankedRegionNav`**, and **`analyzeSelectedNodeNav`** scroll/focus (no banners or toasts).
+- **Neutral band:** **`Live thread`** eyebrow + compact **Plan issue band** copy when **`data-pqat-graph-issue-band="neutral"`**.
+- **Hidden layout recovery:** **`pqat-hiddenRegionRecovery`** unifies dashed recovery rows (**`analyze-summary-hidden-recovery-cue`**, **`analyze-summary-hidden-workspace-cue`**, **`analyze-workspace-hidden-ranked-chosen-cue`**, **`analyze-workspace-hidden-selected-node-cue`**) with parallel **… hidden — use Show …** phrasing and **`pqat-btn--ghost`** restore buttons.
+
+### Phase 155–156 — bidirectional movement (Ranked / selected ↔ live thread)
+
+- **Return control:** When the user has **intentionally** entered plan investigation (**`userGraphInvestigationActive`**) and a node is selected (**`selectedNodeId`** — Phase **156** uses **`shouldShowAnalyzeLiveThreadReturn`**, same meaning for **graph** and **text tree**), **`AnalyzeFindingsPanel`** shows **`analyze-ranked-return-live-thread`** beside the Ranked heading; **`AnalyzeSelectedNodePanel`** shows **`analyze-selected-return-live-thread`** when **`localEvidencePrimaryInWorkspace`** — both call **`jumpToPlanIssueBand`** (reveal workspace if hidden + **`scrollAnalyzePlanIssueBandIntoViewWithRetry`**). **`planInvestigationViaCanvas`** still gates canvas-only behaviors (graph-band Ranked session memory, shelf preview density), not this return.
+- **Reveal + go (detail):** **`openSelectedNodeDetailFromGraph`** shares **`revealWorkspaceAndSelectedForDetail`** / **`afterAnalyzeWorkspaceColumnReveal`**, then **`scrollAnalyzeSelectedNodeDetailIntoViewWithRetry`** so hidden columns and late-mounted anchors behave like other movement jumps.
+- **Narrow columns:** **`#analyze-ranked-findings`** and **`.pqat-selectedNodePanel`** use **container queries** so heading rows stack without crowding **Live thread**.
+- **URL `?node=` vs text tree:** **`lastSeenUrlNodeParamRef`** keeps deep-link node adoption from racing layout bar sync when the user changes selection under an older **`?node=`** value (Phase **156**).
+- **Graph → Selected node reveal+go:** **`openSelectedNodeDetailFromGraph`** now reveals **workspace** and **Selected node** columns when layout-hidden, then scrolls/focuses **`#analyze-selected-node`** — completes round-trip when custom layouts hide those surfaces.
+
+### Phase 157 — investigation surface roles (legibility without extra prose)
+
+- **Ranked:** **`rankedFindingsPanelH2Text`** (**`analyzeRankedSurfacePresentation.ts`**) — main heading **`Full write-ups`** when **`rankedDepthLayout`** or graph/list pivot (**`graphPivotFindingId`**); otherwise **`Findings`**. Root **`data-pqat-ranked-heading-mode`** **`fullWriteups`** | **`findings`**. Graph-band pivot thread lines use **`Issue thread · full write-up`**, **`Strongest local · N citations · full write-up`**, **`Chosen thread · full write-up`** (**`analyzeRankedPivotThreadLabel`**); graph-band pivots get **`pqat-rankedThreadHint--graphIssueThread`**.
+- **Graph issue band (active investigation):** eyebrow **`Live thread`** (**`data-pqat-graph-issue-band-eyebrow`** **`liveThread`** | **`issueScan`**); inspect label **`Next for this thread`** (was **Do this next**).
+- **Selected node (graph-primary):** eyebrow **`Supporting detail`**, title **`Operator readout`**, readout kicker **`Same operator as live thread`**, **`data-pqat-selected-surface-role`** **`supportingDetail`** | **`standalone`**.
+- **Demoted summary:** **`analyze-summary-demoted-orient`** — scannable **Plan triage (global)** / **Live thread** / **Full write-ups** roles; Ranked demoted wayfind references **live thread** picking the active row.
+
+### Phase 158 — lower-word Analyze (structure over narration)
+
+- **Summary triage band:** eyebrow **`Primary`** (replaces **Start here**); scan strip label **`Also`** (replaces **Then scan**); demoted **`Global triage · graph · Ranked`** one-liner; toolbar **`Triage`** opens the fold (replaces **Global start**).
+- **Plan briefing lane:** **`storyPresentation.startHere`** string is **`Primary`**; exports / share clipboard use **`Primary triage`** (`**analyzeExportTriage**`, **`shareAppUrl`**).
+- **Ranked:** duplicate **`Ranked`** eyebrow removed; pivot threads shortened (**`Thread · write-up`**, **`Strongest · N cites · write-up`**, **`Chosen · write-up`**); non-graph pivot default **`From plan`** (replaces **Continues from plan**); demoted wayfind was **`Rows follow the graph thread.`** → **`Follows graph thread.`** (Phase **160**).
+- **Graph issue band:** inactive eyebrow **`Issue`**; inspect label **`Next`** / **`Inspect`**; neutral/empty copy shortened; ranked CTAs **`Open write-up`** / **`Strongest write-up`** (shared with **`evidenceNavCopy.fullWriteUpInRanked`**).
+- **Selected node (graph-primary):** eyebrow **`Detail`**, title **`Readout`**, triage cue **`Matches primary`**, optimization cue **`Matches primary`** (Phase **160** aligns wording).
+- **Plan guide echo:** **`Summary thread`** fold; conflict **`Local thread ≠ primary triage`**; jumps **`Primary finding in list`**, **`Triage target in plan`**.
+
+### Phase 159 — fewer simultaneous loud surfaces (graph-led thread focus)
+
+- **Thread stage:** **`data-pqat-analyze-investigation-stage`** on **`pqat-page`** — **`browse`** vs **`thread`** when **`userGraphInvestigationActive`** and a node is selected (intentional local investigation). The lower band gains **`pqat-analyzeLowerBand--threadFocus`** so supporting columns stage instead of competing at equal weight.
+- **Plan guide rail:** **`foldTriageEcho`** — when the thread is active and the rail is not in digest mode, the triage echo body sits in a **closed** **`<details>`** (**`data-testid="analyze-rail-triage-echo-fold-active"`**, summary **Summary thread**) so the echo does not parallel the graph band. **`data-pqat-plan-guide-stage`** includes **`echoFolded`** alongside digest folding.
+- **Graph issue band:** **`pqat-graphIssueSummary--investigation`** — slightly stronger border/shadow so the live thread band reads as the operational center (**no extra prose**).
+- **Plan workspace:** **`pqat-planWorkspace--threadStage`** with graph-selected + quiet investigation — workspace eyebrow/title tone down slightly; summary **plan briefing** callout uses **`pqat-planBriefingCallout--threadStage`** (hint line hidden via CSS; calmer surface).
+- **Lower band — Ranked / suggestions / selected node:** **`pqat-rankedFindingsPanel--stageQuiet`** (**`data-pqat-ranked-stage`** **`supporting`** | **`default`**); **`pqat-optimizationPanel--stageQuiet`** (**`data-pqat-suggestions-stage`**); **`pqat-selectedNodePanel--stageQuiet`** (**`data-pqat-selected-node-stage`**) on suggestions + selected columns under thread focus (findings column not quieted — navigation stays obvious). Columns expose **`data-pqat-lower-band-col`** / **`data-pqat-lower-band-quiet`** for tests.
+- **Summary deck:** **`data-pqat-summary-investigation-stage`** mirrors browse vs thread for styling hooks.
+
+### Phase 160 — ruthless copy reduction (hierarchy over narration)
+
+- **Plan workspace:** Removed graph/text **helper rail** prose; shorter **Customize workspace** line; **Layout** fold summary (was **Workspace layout**); **Filter nodes…** / **Filter graph…** placeholders; minimal graph legend (**`hot ex` · `hot reads`**); shorter hidden-column recovery lines.
+- **Plan guide:** Single kicker **Not raw EXPLAIN.** (replaces digest **optional** / long **Context…** line); triage echo heads shortened (**Same as summary.**, **Same deck as primary.**); **Readout** fold (was **Briefing & metrics**); top-preview footer **Full list below.**
+- **Graph issue band:** **Why:** prefix when inactive; **More** fold (was **Supporting detail**); shorter empty/neutral bodies; non-strongest pick cue shortened.
+- **Local evidence (shelf + bridge):** Dropped **(optional)** from folded shelf summaries; shorter truncation cues; bridge lines compressed (**pick write-up in graph band; full text in Ranked**, etc.).
+- **Ranked:** **Evidence** disclosure (was **Evidence + explanation**); compact **`ruleId · category`** row; **Rule letters** fold; shorter intro + demoted wayfind (**Follows graph thread.**); **Search findings…** placeholder.
+- **Suggestions:** **Lead experiment**, **Matches primary**, signal labels **Next** / **Why** / **Bottleneck**; shorter band intro and empty state; deduped hint when try-next matches summary.
+- **Selected node:** **Briefing** / **Interpretation** folds; **Bottleneck · #N** kickers; **Next step**; **Index**; **Matches primary** on related suggestion.
+- **Summary deck:** **Overview & drivers**, **Flow & index** disclosure titles; shorter share persistence line.
+- **`evidenceNavCopy.openRankedFinding`:** **Open in Ranked**.
+
+### Phase 161 — surface compression (evidence-first, less always-open prose)
+
+- **Ranked rows:** Full **summary + explanation + suggestion** lives in a default-closed **`<details>`** (**Write-up**, **`data-testid="analyze-ranked-finding-writeup"`**) — title/chips/rule stay visible; virtual row estimate tightened (**`132`** px).
+- **Graph issue band (investigation):** **Issue detail** fold (default closed) holds **why**, **secondary cue**, and **inspect support** — short problem row + **Next** stay above the fold.
+- **Optimization suggestions:** **Focus** / **Full evidence** / **Copy** immediately after **Next**; **summary + Why + Bottleneck + Validate** in default-closed **Context** (**`analyze-suggestion-context-fold`**) until **Full evidence** expands; expand button label **Full evidence** / **Less**. Card height estimate **240** px.
+- **Selected node:** Standalone **Briefing** in **`<details>`**; **Bottleneck** block folded; **Interpretation** folded when not graph-primary; **Related** suggestion + **Index** insights as **`<details>`** with title/summary as summary line.
+- **CSS:** **`workstation.css`** — **`pqat-rankedFindingWriteup__summary`**, **`pqat-suggestionContextFold`**.
+
+### Phase 162 — progressive depth (quieter lower band, less panel parity)
+
+- **Lower band:** **`pqat-analyzeLowerBand--progressiveDepth`** + **`data-pqat-lower-band-depth="progressive"`** — subtle top rule, tighter grid gap; Ranked / suggestions / selected node share **`pqat-panel--lowerDepth`** + **`data-pqat-panel-depth="lower"`** (lighter border, no default panel lift shadow).
+- **Ranked rows:** **`pqat-rankedFindingRow`** — list-like density on **`ClickableRow`** (padding from CSS, not heavy card slabs).
+- **Selected node (graph thread):** **`pqat-readoutShell--lowerDepth`** softens the inner readout chrome vs the outer detail shell.
+- **Graph stack (thread stage):** Tighter **graph → issue band** spacing; workspace **local evidence** shelf steps down (quieter border/fill, tighter preview list gap) so the issue band reads as the head of the stack — see **`[data-pqat-analyze-investigation-stage='thread']`** rules in **`workstation.css`**.
+
+### Phase 163 — inner compression (denser evidence rows, lighter suggestion/selected bodies)
+
+- **Ranked:** **`pqat-rankedFindingRow__*`** — single anchor line, **`pqat-rankedFindingRow__titleLine`** (severity + title + plain-text confidence), compact mono **rule · category** row; confidence is no longer a pill chip by default; virtual row estimate was **`110`** px (**Phase 164:** **`106`**).
+- **Suggestions:** **`pqat-suggestionCardBody`** — padding **10**; **`pqat-guidedSuggestion--compact`**; duplicate **engine category** chip removed (family + action lane hint already covers lane); bottleneck chip shortened (**`#rank · class`**); **`pqat-signalLine--suggestionDense`** for Next / folded Context; card estimate was **`SUGGESTION_LIST_CARD_ESTIMATE_PX`** **200** (**Phase 164:** **`192`**).
+- **Selected node:** **`pqat-summaryContinuityCue--compact`**; shared **`pqat-selectedNodeFold`**, **`pqat-selectedNodeInset`** (interpretation — less accent box than before), **`pqat-selectedNodeIndexList__*`** (lighter index rows); related-opt block uses **`pqat-selectedNodeRelatedOpt__*`**; briefing uses **`pqat-operatorBriefing--compact`** (**`workstation-patterns.css`**).
+
+### Phase 164 — compact expanded states (evidence stays dense when open)
+
+- **Ranked write-up (open):** **`pqat-rankedFindingWriteup__lead`**, **`__explanation`**, **`__suggestion`**, **`__suggestionLbl` / `__suggestionText`** — tighter vertical rhythm than inline prose blocks; same content as before.
+- **Suggestions · Full evidence:** **`pqat-suggestionFullEvidence`** (**`analyze-suggestion-full-evidence`**) — rationale / details as dense **`pqat-signalLine`** rows; cautions + validation as compact lists; **Context** fold hidden while expanded (no duplicate summary stack).
+- **Selected node · lazy heavy chunk:** **`AnalyzeSelectedNodeHeavySections`** — **`pqat-selectedNodeHeavyFold`**, **`pqat-selectedNodeHeavyMonoList`**, buffer / workers / **`pqat-selectedNodeHeavyPre`** (capped height) instead of ad hoc bordered stacks.
+- **Plan guide (digest rail):** Root **`pqat-planGuideRail`**; open-fold bodies use **`pqat-railFoldBody`**, **`pqat-railPlanNarrativeOpen`**, **`pqat-planGuideSourceQuery`**; tighter beat spacing (**`pqat-planGuideRail .pqat-storyBeatRow`**); readout **Technical id** compact under **`pqat-readoutShell`**.
+- **Virtual estimates:** Ranked **`estimateSize`** **`106`**; **`SUGGESTION_LIST_CARD_ESTIMATE_PX`** **`192`** (still refined by **`measureElement`** on each row).
+
+### Phase 165 — staged active investigation (lower split-attention)
+
+- **Intent:** After the graph issue band, **selected-node readout** is the obvious **next** lower-band surface (**`pqat-selectedNodePanel--threadPrimaryNext`**, **`data-pqat-lower-band-primary-next`** on that column). **Ranked** remains deep evidence; **optimization experiments** defer behind a disclosure until opened.
+- **Lower band:** **`data-pqat-lower-band-stage`** **`thread`** | **`browse`**; in **thread**, column order is **selected node → findings → suggestions** (when all three are visible); **`data-pqat-lower-band-quiet`** applies to **findings** and **suggestions** only (selected node stays full-opacity).
+- **Suggestions (thread / `compactBandIntro`):** Default-closed **`details`** (**`data-testid="analyze-suggestions-thread-defer"`**, **`pqat-suggestionsThreadDefer`**); suppresses per-card **Matches primary** cue while staged (**`data-pqat-suggestions-thread-defer="1"`** on the section).
+- **Ranked (thread + depth):** **`data-pqat-ranked-thread-staged="1"`** — omits **Rule letters** and the virtualized list footer hint when intros are already suppressed (**`rankedSuppressIntro`** + **`rankedDepthLayout`**).
+- **Plan guide:** **`railThreadStage`** → **`data-pqat-rail-thread-stage="1"`** — companion rail body/header recede slightly vs the staged lower band.
+- **Skip link handoff:** **`SkipToRankedFindingsLink`** gains **`data-pqat-skip-ranked-thread-staged="1"`** when graph investigation is active — same scroll target, clearer staged bridge to Ranked.
+
 ## First-screen triage deck + downstream continuity (Phase 109)
 
-- **Bundle:** **`buildAnalyzeTriageBundle`** feeds **`analyze-triage-deck`**: hero **Start here**, ranked **Then scan** (1–2–3), primary **Open in plan** when the takeaway names a node.
+- **Bundle:** **`buildAnalyzeTriageBundle`** feeds **`analyze-triage-deck`**: hero **Primary** (Phase **158**; was **Start here**), ranked **Also** (Phase **158**; was **Then scan**) (1–2–3), primary **Open in plan** when the takeaway names a node.
 - **Narrow:** **`stickyTriageNarrow`** keeps the triage shell near the top when the workstation stacks.
 - **Continuity:** **Findings** scrolls the **Matches summary** row into view when it is off-screen (skipped for virtualized long lists); **Selected node** and **Plan guide** show a short cue when the selection matches the summary’s primary focus; guide **Plain-language readout** stays collapsed by default.
 - **Examples:** fourth sample — **join-heavy nested loop** (**`nl-join-inner-heavy`**) — see **`src/examples/README.md`**.
@@ -275,7 +524,7 @@ After **Analyze** succeeds, the page is organized as an **investigation workstat
 
    **Phase 99:** **Text** plan mode uses **`pqat-planTextTreeBand`** when the workspace is **paired** with the guide—a bounded-height, bordered scroll surface so the tree occupies the shared row like the graph canvas. The scrollable guide body is named **`Plan guide — scrollable sections`** for assistive tech when **`besideWorkspace`**. **Phase 100:** **`flex: 1 1 0`** on the text band improves flex sizing inside the shared paired row.
 
-4. **Findings, suggestions, and selected node** — below the plan workspace, a second band keeps the **full findings** list on one side and the **full optimization suggestions** plus **selected node** detail on the other. The **Selected node** panel shows the primary label, **Phase 63–64** **`operatorBriefingLine`** when present, then an operator-level **What this operator is doing** readout when `operatorInterpretation` is present (Phase 59, derived from `OperatorNarrativeHelper`), then cues and actions; the heaviest blocks load as a **lazy sub-chunk** (Phase 45). **Plan guide · Main bottlenecks** cards (**Phase 64**) repeat the same **`operatorBriefingLine`** under a **Briefing** kicker when the backend attached it. **Optimization suggestions** may show a **Because of bottleneck** line when `relatedBottleneckInsightIds` resolves to a ranked bottleneck. Within the lazy chunk, **`<details>`** still progressive-discloses **operator context**, **workers**, raw JSON, and metrics.
+4. **Findings, suggestions, and selected node** — below the plan workspace, a second band keeps the **full findings** list on one side and the **full optimization suggestions** plus **selected node** detail on the other (**Phase 162:** **`pqat-analyzeLowerBand--progressiveDepth`** + **`pqat-panel--lowerDepth`** so this band reads as **supporting depth**, not a stack of equal-weight cards). The **Selected node** panel shows the primary label, **Phase 63–64** **`operatorBriefingLine`** when present, then an operator-level **What this operator is doing** readout when `operatorInterpretation` is present (Phase 59, derived from `OperatorNarrativeHelper`), then cues and actions; the heaviest blocks load as a **lazy sub-chunk** (Phase 45). **Plan guide · Main bottlenecks** cards (**Phase 64**) repeat the same **`operatorBriefingLine`** under a **Briefing** kicker when the backend attached it. **Optimization suggestions** may show a **Because of bottleneck** line when `relatedBottleneckInsightIds` resolves to a ranked bottleneck. Within the lazy chunk, **`<details>`** still progressive-discloses **operator context**, **workers**, raw JSON, and metrics.
 
 The graph panel uses a **viewport-relative height** when the guide is hidden or on **narrow** (clamped min/max) so small plans do not leave a huge empty band under the canvas; when **paired** with the guide, the canvas **grows with the shared row** instead of stopping short while the rail was previously **`max-height`**-capped (**Phase 97**). Graph behavior (search highlight, collapse, fit, focus, URL **`?node=`** sync, copy reference/link) is unchanged in intent.
 

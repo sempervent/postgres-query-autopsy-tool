@@ -112,8 +112,12 @@ test('visual snapshot: Analyze ranked continuation (open from plan)', async ({ p
   await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 15_000 })
   await page.locator('.react-flow__node').first().click()
   await waitForGraphLayoutSettled(page)
-  await expect(page.getByTestId('analyze-local-evidence-open-top-in-list')).toBeVisible({ timeout: 15_000 })
-  await page.getByTestId('analyze-local-evidence-open-top-in-list').click()
+  const bridgeOpen = page.getByTestId('analyze-local-evidence-open-top-in-list')
+  if (await bridgeOpen.isVisible().catch(() => false)) {
+    await bridgeOpen.click()
+  } else {
+    await page.getByTestId('analyze-graph-issue-open-ranked-top').click()
+  }
   const contract = page.getByTestId('analyze-visual-ranked-continuation-contract')
   await expect(contract).toBeVisible({ timeout: 15_000 })
   await waitForFontsReady(page)

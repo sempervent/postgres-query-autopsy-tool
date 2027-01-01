@@ -7,15 +7,28 @@ import {
   normalizeOptimizationSuggestionForDisplay,
   resolveCompareSuggestionParamToCanonicalId,
   sortSuggestionsForLeverage,
+  SUGGESTION_LIST_CARD_ESTIMATE_PX,
   suggestionActionLaneLabel,
   suggestionConfidenceShort,
   suggestionMetadataSentence,
   suggestionFamilyLabel,
   suggestionReferenceText,
   suggestionTryNextDuplicatesSummary,
+  suggestionVirtualRowEstimateSize,
 } from './optimizationSuggestionsPresentation'
 
 describe('optimizationSuggestionsPresentation', () => {
+  it('Phase 164: virtual list card estimate matches denser compact suggestion chrome', () => {
+    expect(SUGGESTION_LIST_CARD_ESTIMATE_PX).toBe(192)
+    expect(
+      suggestionVirtualRowEstimateSize({
+        kind: 'card',
+        key: 'k',
+        suggestion: { suggestionId: 'x' } as OptimizationSuggestion,
+      }),
+    ).toBe(192)
+  })
+
   it('suggestionReferenceText builds a ticket-friendly block', () => {
     const s = {
       suggestionId: 'sg_x',

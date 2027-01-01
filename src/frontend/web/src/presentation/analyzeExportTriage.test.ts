@@ -18,7 +18,7 @@ describe('analyzeExportTriage', () => {
       supportingLine: 'Check filters.',
       primaryFindingId: 'f1',
     })
-    expect(md).toContain('## Start here')
+    expect(md).toContain('## Primary triage')
     expect(md).toContain('**Seq scan pressure**')
     expect(md).toContain('Check filters.')
     expect(md).toContain('---')
@@ -28,7 +28,7 @@ describe('analyzeExportTriage', () => {
     const html = '<!doctype html><html><body><p>x</p></body></html>'
     const out = injectTriageIntoHtml(html, { headline: 'H', supportingLine: 'S' })
     expect(out).toContain('<body>')
-    expect(out).toContain('Start here')
+    expect(out).toContain('Primary triage')
     expect(out).toContain('H')
     expect(out).toContain('S')
   })

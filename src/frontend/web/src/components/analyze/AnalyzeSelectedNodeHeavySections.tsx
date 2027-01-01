@@ -12,8 +12,8 @@ export function AnalyzeSelectedNodeHeavySections(props: {
 
   return (
     <>
-      <details style={{ marginTop: 10 }}>
-        <summary style={{ cursor: 'pointer', opacity: 0.88 }}>Operator context signals</summary>
+      <details className="pqat-details pqat-details--muted pqat-selectedNodeHeavyFold">
+        <summary className="pqat-selectedNodeHeavyFold__summary">Operator context signals</summary>
         {(() => {
           const ctx = (selectedNode as { contextEvidence?: Record<string, unknown> }).contextEvidence as
             | Record<string, any>
@@ -42,26 +42,24 @@ export function AnalyzeSelectedNodeHeavySections(props: {
             )
           }
           if (lines.length === 0)
-            return <div style={{ marginTop: 8, opacity: 0.8, fontSize: 12 }}>No contextual evidence for this node.</div>
+            return <div className="pqat-selectedNodeHeavyFold__empty">No contextual evidence for this node.</div>
           return (
-            <ul style={{ marginTop: 8 }}>
+            <ul className="pqat-selectedNodeHeavyMonoList">
               {lines.map((l) => (
-                <li key={l} style={{ fontFamily: 'var(--mono)', fontSize: 12 }}>
-                  {l}
-                </li>
+                <li key={l}>{l}</li>
               ))}
             </ul>
           )
         })()}
       </details>
-      <details style={{ marginTop: 6 }}>
-        <summary style={{ cursor: 'pointer', opacity: 0.85 }}>Debug node id</summary>
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 12, opacity: 0.9, marginTop: 6 }}>{selectedNode.nodeId}</div>
+      <details className="pqat-details pqat-details--muted pqat-selectedNodeHeavyFold pqat-selectedNodeHeavyFold--tightTop">
+        <summary className="pqat-selectedNodeHeavyFold__summary">Debug node id</summary>
+        <div className="pqat-selectedNodeHeavyMonoLine">{selectedNode.nodeId}</div>
       </details>
       {planNodeApiHasAnyBufferCounter(selectedNode.node) ? (
-        <div style={{ marginTop: 10 }}>
-          <b>Buffer I/O</b>
-          <div style={{ marginTop: 6, fontSize: 12, fontFamily: 'var(--mono)', lineHeight: 1.5 }}>
+        <div className="pqat-selectedNodeHeavyBuffer">
+          <div className="pqat-selectedNodeHeavyBuffer__lbl">Buffer I/O</div>
+          <div className="pqat-selectedNodeHeavyBuffer__rows">
             {bufferCounterRowsForApiNode(selectedNode.node).map((r) => (
               <div key={r.label}>
                 {r.label}: {r.value}
@@ -70,7 +68,7 @@ export function AnalyzeSelectedNodeHeavySections(props: {
           </div>
         </div>
       ) : analysis.summary.hasBuffers ? (
-        <div style={{ marginTop: 10, fontSize: 12, opacity: 0.85 }}>
+        <div className="pqat-selectedNodeHeavyHint">
           This operator has no buffer counters in the payload (often normal for parents); check hotter children or a worker-merged parent.
         </div>
       ) : null}
@@ -78,17 +76,15 @@ export function AnalyzeSelectedNodeHeavySections(props: {
         const ws = getWorkersFromPlanNode(selectedNode.node)
         if (!ws.length) return null
         const rows = workerTableRows(ws)
-        const cols =
-          'minmax(0,0.5fr) minmax(0,1fr) minmax(0,0.8fr) minmax(0,0.9fr) minmax(0,0.9fr) minmax(0,1fr)'
         const cell: CSSProperties = { fontSize: 11, fontFamily: 'var(--mono)' }
         return (
-          <details style={{ marginTop: 12 }} open={false}>
-            <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Parallel workers</summary>
-            <div style={{ marginTop: 6, fontSize: 11, opacity: 0.85 }}>
+          <details className="pqat-details pqat-details--muted pqat-selectedNodeHeavyFold" open={false}>
+            <summary className="pqat-selectedNodeHeavyFold__summary pqat-selectedNodeHeavyFold__summary--strong">Parallel workers</summary>
+            <div className="pqat-selectedNodeHeavyWorkersCue">
               Per-worker stats from EXPLAIN JSON (parent row above is the leader aggregate when present).
             </div>
-            <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }} aria-label="Parallel workers">
-              <div style={{ display: 'grid', gridTemplateColumns: cols, gap: '6px 10px', ...cell, fontWeight: 800, opacity: 0.85 }}>
+            <div className="pqat-selectedNodeHeavyWorkers" aria-label="Parallel workers">
+              <div className="pqat-selectedNodeHeavyWorkers__head" style={{ ...cell, fontWeight: 800, opacity: 0.85 }}>
                 <div>#</div>
                 <div>Total time</div>
                 <div>Rows</div>
@@ -97,7 +93,7 @@ export function AnalyzeSelectedNodeHeavySections(props: {
                 <div>Temp read / write</div>
               </div>
               {rows.map((r) => (
-                <div key={r.workerNumber} style={{ display: 'grid', gridTemplateColumns: cols, gap: '6px 10px', ...cell }}>
+                <div key={r.workerNumber} className="pqat-selectedNodeHeavyWorkers__row" style={cell}>
                   <div>{r.workerNumber}</div>
                   <div>{r.totalTime}</div>
                   <div>{r.rows}</div>
@@ -110,13 +106,13 @@ export function AnalyzeSelectedNodeHeavySections(props: {
           </details>
         )
       })()}
-      <details style={{ marginTop: 10 }}>
-        <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 700 }}>Raw plan node JSON</summary>
-        <pre style={{ marginTop: 6, overflow: 'auto', fontSize: 11 }}>{JSON.stringify(selectedNode.node, null, 2)}</pre>
+      <details className="pqat-details pqat-details--muted pqat-selectedNodeHeavyFold">
+        <summary className="pqat-selectedNodeHeavyFold__summary pqat-selectedNodeHeavyFold__summary--strong">Raw plan node JSON</summary>
+        <pre className="pqat-selectedNodeHeavyPre">{JSON.stringify(selectedNode.node, null, 2)}</pre>
       </details>
-      <details style={{ marginTop: 10 }}>
-        <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 700 }}>Derived metrics (JSON)</summary>
-        <pre style={{ marginTop: 6, overflow: 'auto', fontSize: 11 }}>{JSON.stringify(selectedNode.metrics, null, 2)}</pre>
+      <details className="pqat-details pqat-details--muted pqat-selectedNodeHeavyFold">
+        <summary className="pqat-selectedNodeHeavyFold__summary pqat-selectedNodeHeavyFold__summary--strong">Derived metrics (JSON)</summary>
+        <pre className="pqat-selectedNodeHeavyPre">{JSON.stringify(selectedNode.metrics, null, 2)}</pre>
       </details>
 
     </>

@@ -110,6 +110,20 @@ export function analyzeFollowUpScanSignals(
   }))
 }
 
+/**
+ * Phase 148: when the graph band is following a non-strongest local write-up, drop Then-scan rows that
+ * duplicate that finding so the summary strip does not compete with the active local thread.
+ */
+export function filterScanSignalsForActiveLocalThread(
+  signals: AnalyzeScanSignal[],
+  opts: { chosenThreadOverridesStrongest?: boolean; activeLocalFindingId?: string | null },
+): AnalyzeScanSignal[] {
+  if (!opts.chosenThreadOverridesStrongest) return signals
+  const id = opts.activeLocalFindingId?.trim()
+  if (!id) return signals
+  return signals.filter((s) => s.findingId !== id)
+}
+
 export type AnalyzeTriageSuggestionContext = {
   primaryFindingId?: string | null
   triageFocusNodeId?: string | null

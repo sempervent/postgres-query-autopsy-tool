@@ -183,7 +183,7 @@ test('Auth API key: copy artifact link captures URL plus PQAT analysis id', asyn
   await expect(page.getByTestId('analyze-summary-heading')).toBeVisible({ timeout: 90_000 })
   await expect(page).toHaveURL(/[?&]analysis=/, { timeout: 30_000 })
 
-  const copyBtn = page.getByRole('button', { name: /Copy artifact link/i })
+  const copyBtn = page.getByLabel('Analysis summary').getByRole('button', { name: /Copy artifact link/i })
   await expect(copyBtn).toBeVisible({ timeout: 30_000 })
   await copyBtn.click()
 

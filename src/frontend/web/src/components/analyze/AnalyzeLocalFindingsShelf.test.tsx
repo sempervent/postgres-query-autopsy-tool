@@ -51,7 +51,88 @@ describe('AnalyzeLocalFindingsShelf', () => {
         onSeeInRankedList={() => {}}
       />,
     )
-    expect(within(container).getByText('Full write-up in Ranked')).toBeInTheDocument()
+    expect(within(container).getByText('Open write-up')).toBeInTheDocument()
     expect(within(container).getByText('More in Ranked')).toBeInTheDocument()
+  })
+
+  it('folds ranked previews under a disclosure when foldPreviewsInDetails', () => {
+    const { container } = render(
+      <AnalyzeLocalFindingsShelf
+        variant="workspace"
+        compactWorkspacePreview
+        foldPreviewsInDetails
+        findings={[F('x', 'X')]}
+        onSeeInRankedList={() => {}}
+      />,
+    )
+    expect(within(container).getByTestId('analyze-graph-local-shelf-fold-summary')).toHaveTextContent(/More in Ranked/)
+  })
+
+  it('hides top finding Ranked button when hideTopFindingRankedButton', () => {
+    const { container } = render(
+      <AnalyzeLocalFindingsShelf
+        variant="workspace"
+        compactWorkspacePreview
+        findings={[F('top', 'Top title'), F('second', 'Second title')]}
+        onSeeInRankedList={() => {}}
+        testId="shelf"
+        hideTopFindingRankedButton
+      />,
+    )
+    expect(within(container).queryByTestId('shelf-see-top')).toBeNull()
+    expect(within(container).getByTestId('shelf-see-second')).toBeInTheDocument()
+  })
+
+  it('omitPreviewSummaries hides preview summary paragraphs in compact workspace', () => {
+    const { container } = render(
+      <AnalyzeLocalFindingsShelf
+        variant="workspace"
+        compactWorkspacePreview
+        findings={[F('a', 'A'), F('b', 'B')]}
+        onSeeInRankedList={() => {}}
+        omitPreviewSummaries
+      />,
+    )
+    expect(container.querySelectorAll('.pqat-localFindingPreview__summary').length).toBe(0)
+  })
+
+  it('Phase 144: suppressWorkspaceRankedRowButtons hides Ranked CTAs but keeps titles', () => {
+    const onSee = vi.fn()
+    const { container } = render(
+      <AnalyzeLocalFindingsShelf
+        variant="workspace"
+        compactWorkspacePreview
+        hideTopFindingRankedButton
+        suppressWorkspaceRankedRowButtons
+        findings={[F('a', 'A long title'), F('b', 'B long title'), F('c', 'C long title')]}
+        onSeeInRankedList={onSee}
+        testId="shelf"
+      />,
+    )
+    expect(within(container).getByText('Citation titles')).toBeInTheDocument()
+    expect(within(container).queryByTestId('shelf-see-a')).toBeNull()
+    expect(within(container).queryByTestId('shelf-see-b')).toBeNull()
+    expect(within(container).getByTestId('analyze-local-evidence-truncation-cue')).toHaveTextContent(/graph band/i)
+    expect(within(container).getByTestId('shelf-title-c')).toBeInTheDocument()
+    expect(onSee).not.toHaveBeenCalled()
+  })
+
+  it('Phase 146: chosen thread marks active preview row + truncation mentions picked citation', () => {
+    const { container } = render(
+      <AnalyzeLocalFindingsShelf
+        variant="workspace"
+        compactWorkspacePreview
+        hideTopFindingRankedButton
+        suppressWorkspaceRankedRowButtons
+        findings={[F('a', 'A long title'), F('b', 'B long title'), F('c', 'C long title')]}
+        onSeeInRankedList={() => {}}
+        testId="shelf"
+        activeLocalFindingId="b"
+        chosenThreadOverridesStrongest
+      />,
+    )
+    const bRow = container.querySelector('[data-pqat-preview-finding-id="b"]')
+    expect(bRow).toHaveAttribute('data-pqat-local-preview-active-thread', '1')
+    expect(within(container).getByTestId('analyze-local-evidence-truncation-cue')).toHaveTextContent(/follows your pick/i)
   })
 })

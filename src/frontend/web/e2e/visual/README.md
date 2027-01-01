@@ -2,9 +2,9 @@
 
 **Phase 75:** Happy-path captures are **region-targeted** (stable story surfaces), not full-page document shots — the Analyze workstation grew taller; full-page baselines were brittle against layout expansion.
 
-**Phase 92 / 108:** The first Analyze PNG (**`analyze-happy-summary`**) targets **`data-testid="analyze-visual-summary-contract"`** — **Summary** triage (**Start here**, **Also scan**), collapsed **Analysis id & plan counts**, and the **Plan briefing** callout (default-visible inspect lane + collapsed overview). It **excludes** share buttons, **ArtifactSharingPanel**, **Plan source / EXPLAIN metadata**, and other footer/meta blocks so the contract tracks **story surfaces** without churn from sharing/metadata layout. The full card remains **`aria-label="Analysis summary"`** for assistive tech.
+**Phase 92 / 108:** The first Analyze PNG (**`analyze-happy-summary`**) targets **`data-testid="analyze-visual-summary-contract"`** — **Summary** triage (**Primary**, **Also** — Phase **158** wording), collapsed **Analysis id & plan counts**, and the **Plan briefing** callout (default-visible inspect lane + collapsed overview). It **excludes** share buttons, **ArtifactSharingPanel**, **Plan source / EXPLAIN metadata**, and other footer/meta blocks so the contract tracks **story surfaces** without churn from sharing/metadata layout. The full card remains **`aria-label="Analysis summary"`** for assistive tech.
 
-**Phase 107:** The same contract region now includes the **Start here** triage band (**`analyze-summary-takeaway`**) when findings exist; flow/index-shape lanes may be collapsed in **`<details>`** in the DOM but the briefing block still prints above the fold for **`simple_seq_scan`**.
+**Phase 107:** The same contract region now includes the **Primary** triage band (**`analyze-summary-takeaway`**) when findings exist; flow/index-shape lanes may be collapsed in **`<details>`** in the DOM but the briefing block still prints above the fold for **`simple_seq_scan`**.
 
 **Phase 76:** **Tooling pins**, **`waitForGraphLayoutSettled`** before the Analyze **workspace** screenshot, and a **viewport / tooling matrix** (below) so contributors know what CI assumes.
 

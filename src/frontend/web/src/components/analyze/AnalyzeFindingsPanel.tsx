@@ -12,10 +12,15 @@ import { findingConfidenceLabel, severityChipClass, severityLabel } from '../../
 import { queryRankedFindingRow } from '../../presentation/analyzeEvidenceDom'
 import {
   ANALYZE_RANKED_BAND_RESTORED_HINT,
+  analyzeRankedGraphBandArrivalCue,
   analyzeRankedPivotThreadLabel,
   type AnalyzeRankedHandoffOrigin,
 } from '../../presentation/analyzeRankedContinuityCopy'
-import { ANALYZE_RANKED_FINDINGS_ANCHOR_ID, ANALYZE_RANKED_FINDINGS_HEADING_ID } from './SkipToRankedFindingsLink'
+import { ANALYZE_RANKED_FINDINGS_ANCHOR_ID, ANALYZE_RANKED_FINDINGS_HEADING_ID } from '../../presentation/analyzeWayfindingAnchors'
+import {
+  rankedFindingsPanelH2Text,
+  rankedFindingsPanelHeadingMode,
+} from '../../presentation/analyzeRankedSurfacePresentation'
 
 export function AnalyzeFindingsPanel(props: {
   findingSearch: string
@@ -36,6 +41,22 @@ export function AnalyzeFindingsPanel(props: {
   rankedHandoffOrigin?: AnalyzeRankedHandoffOrigin
   /** Fires once when the graph-pivot row receives real focus after open-from-plan (Phase 128). */
   onGraphPivotFocusArrived?: () => void
+  /** Phase 138: shorter intro when a graph node is selected — Ranked is depth, not a parallel storyline. */
+  rankedDepthLayout?: boolean
+  /** Phase 139: drop intro paragraph when graph selection owns the headline — less parallel prose. */
+  rankedSuppressIntro?: boolean
+  /** Phase 142: Ranked opened from graph issue band — distinct continuity thread label. */
+  graphPivotFromIssueBand?: boolean
+  /** Phase 143: findings citing selected node when pivot opened from graph band (cluster-aware copy). */
+  graphPivotLocalCitationCount?: number
+  /** Phase 144: graph band opened a non-strongest local write-up (picker). */
+  graphPivotFromIssueBandNonPrimary?: boolean
+  /** Phase 149: summary Start here folded — light wayfinding to Ranked for full write-ups. */
+  summaryTriageDemoted?: boolean
+  /** Phase 150: one explicit jump into Ranked for the active local thread when summary is demoted. */
+  onJumpRankedForActiveThread?: () => void
+  /** Phase 155–156: active local investigation — quiet return to the plan issue band (same helper as summary “Live thread”; graph or text tree). */
+  onReturnToLiveThread?: () => void
 }) {
   const {
     findingSearch,
@@ -52,6 +73,14 @@ export function AnalyzeFindingsPanel(props: {
     analysisId,
     rankedHandoffOrigin = 'session',
     onGraphPivotFocusArrived,
+    rankedDepthLayout = false,
+    rankedSuppressIntro = false,
+    graphPivotFromIssueBand = false,
+    graphPivotLocalCitationCount = 0,
+    graphPivotFromIssueBandNonPrimary = false,
+    summaryTriageDemoted = false,
+    onJumpRankedForActiveThread,
+    onReturnToLiveThread,
   } = props
 
   const rankedArrivalCueId = useId()
@@ -164,28 +193,42 @@ export function AnalyzeFindingsPanel(props: {
     const anchorId = (f.nodeIds ?? [])[0]
     const triagePrimary = Boolean(primaryTriageFindingId && f.findingId === primaryTriageFindingId)
     const graphPivot = Boolean(graphPivotFindingId && f.findingId === graphPivotFindingId)
+    const pivotAriaTail = graphPivot
+      ? `${analyzeRankedPivotThreadLabel(rankedHandoffOrigin, {
+          fromGraphIssueBand: graphPivotFromIssueBand,
+          graphPivotLocalCitationCount: graphPivotFromIssueBand ? graphPivotLocalCitationCount : undefined,
+          graphPivotFromIssueBandNonPrimary: graphPivotFromIssueBand ? graphPivotFromIssueBandNonPrimary : undefined,
+        })}.`
+      : null
+    const graphPivotTier =
+      graphPivot && graphPivotFromIssueBand && graphPivotLocalCitationCount >= 2
+        ? graphPivotFromIssueBandNonPrimary
+          ? 'alternate'
+          : 'strongest'
+        : undefined
     return (
       <ClickableRow
         key={f.findingId}
-        className={`pqat-listRow${triagePrimary ? ' pqat-listRow--triagePrimary' : ''}${graphPivot ? ' pqat-listRow--graphPivot' : ''}`}
+        className={`pqat-listRow pqat-rankedFindingRow${triagePrimary ? ' pqat-listRow--triagePrimary' : ''}${graphPivot ? ' pqat-listRow--graphPivot' : ''}`}
         selectedEmphasis="accent-bar"
         selected={!!anchorId && anchorId === selectedNodeId}
         data-finding-id={f.findingId}
-        aria-label={graphPivot ? `Finding: ${f.title}. Continues from plan.` : `Finding: ${f.title}`}
+        data-pqat-graph-pivot-from-issue-band={graphPivot && graphPivotFromIssueBand ? '1' : undefined}
+        data-pqat-graph-pivot-tier={graphPivotTier}
+        aria-label={graphPivot ? `Finding: ${f.title}. ${pivotAriaTail}` : `Finding: ${f.title}`}
         onActivate={() => {
           const target = anchorId
           if (target) jumpToNodeId(target)
         }}
         style={{
-          padding: 12,
           color: 'var(--text-h)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-            {triagePrimary ? <div className="pqat-triagePrimaryCue">Matches summary</div> : null}
-            <span style={{ fontFamily: 'var(--mono)' }}>{findingAnchorLabel(anchorId, byId as any)}</span>
-          </div>
+        <div className="pqat-rankedFindingRow__anchorLine">
+          <span className="pqat-rankedFindingRow__anchorMain">
+            {triagePrimary ? <span className="pqat-triagePrimaryCue pqat-triagePrimaryCue--dense">Matches summary</span> : null}
+            <span className="pqat-rankedFindingRow__anchorMono">{findingAnchorLabel(anchorId, byId as any)}</span>
+          </span>
           <ReferenceCopyButton
             aria-label="Copy finding reference"
             onCopy={() => {
@@ -202,25 +245,28 @@ export function AnalyzeFindingsPanel(props: {
           const n = byId.get(anchorId) ?? null
           const side = joinSideContextLineForNode(n)
           if (!side) return null
-          return <div style={{ marginTop: 4, fontSize: 12, color: 'var(--text-secondary)' }}>{side}</div>
+          return <div className="pqat-rankedFindingRow__joinCtx">{side}</div>
         })()}
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-            <span className={severityChipClass(f.severity)}>{severityLabel(f.severity)}</span>
-            <span style={{ fontWeight: 750, fontSize: '0.9375rem', lineHeight: 1.35 }}>{f.title}</span>
-          </div>
-          <span className="pqat-chip">{findingConfidenceLabel(f.confidence)}</span>
+        <div className="pqat-rankedFindingRow__titleLine">
+          <span className={severityChipClass(f.severity)}>{severityLabel(f.severity)}</span>
+          <span className="pqat-rankedFindingRow__title">{f.title}</span>
+          <span className="pqat-rankedFindingRow__conf" title="Confidence">
+            {findingConfidenceLabel(f.confidence)}
+          </span>
         </div>
-        <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-tertiary)' }}>
-          rule: <span style={{ fontFamily: 'var(--mono)', color: 'var(--text-secondary)' }}>{f.ruleId}</span> · category:{' '}
-          {String(f.category)}
+        <div className="pqat-rankedFindingRow__rule" aria-label={`${f.ruleId} · ${String(f.category)}`}>
+          {f.ruleId} · {String(f.category)}
         </div>
-        <div style={{ marginTop: 8, fontSize: '0.875rem', lineHeight: 1.5, color: 'var(--text)' }}>{f.summary}</div>
-        <details className="pqat-details" style={{ marginTop: 10 }}>
-          <summary>Evidence + explanation</summary>
-          <div style={{ marginTop: 8, fontSize: 13, whiteSpace: 'pre-wrap', color: 'var(--text-secondary)' }}>{f.explanation}</div>
-          <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-secondary)' }}>
-            <b style={{ color: 'var(--text-h)' }}>Suggestion:</b> {f.suggestion}
+        <details
+          className="pqat-details pqat-details--muted pqat-rankedFindingWriteup"
+          data-testid="analyze-ranked-finding-writeup"
+        >
+          <summary className="pqat-rankedFindingWriteup__summary">Write-up</summary>
+          <div className="pqat-rankedFindingWriteup__lead">{f.summary}</div>
+          <div className="pqat-rankedFindingWriteup__explanation">{f.explanation}</div>
+          <div className="pqat-rankedFindingWriteup__suggestion">
+            <span className="pqat-rankedFindingWriteup__suggestionLbl">Suggestion</span>
+            <span className="pqat-rankedFindingWriteup__suggestionText">{f.suggestion}</span>
           </div>
         </details>
       </ClickableRow>
@@ -233,14 +279,20 @@ export function AnalyzeFindingsPanel(props: {
   const showPivotContinuity = Boolean(graphPivotFindingId)
   const showRankedRestoredBandHint = rankedHandoffOrigin === 'link' && !showPivotContinuity
   const rankedRootDescribedBy = showRankedRestoredBandHint ? rankedRestoredBandHintId : undefined
+  const rankedHeadingText = rankedFindingsPanelH2Text({ rankedDepthLayout, graphPivotFindingId })
+  const rankedHeadingMode = rankedFindingsPanelHeadingMode({ rankedDepthLayout, graphPivotFindingId })
 
   return (
     <div
       id={ANALYZE_RANKED_FINDINGS_ANCHOR_ID}
-      className={`pqat-panel pqat-panel--detail pqat-rankedFindingsPanel${showRankedArrivalCue ? ' pqat-rankedFindingsPanel--arrivalCue' : ''}${showPivotContinuity ? ' pqat-rankedFindingsPanel--pivotContinuity' : ''}`}
-      style={{ minWidth: 0, padding: '16px 18px' }}
+      className={`pqat-panel pqat-panel--detail pqat-panel--lowerDepth pqat-rankedFindingsPanel${showRankedArrivalCue ? ' pqat-rankedFindingsPanel--arrivalCue' : ''}${showPivotContinuity ? ' pqat-rankedFindingsPanel--pivotContinuity' : ''}${rankedDepthLayout ? ' pqat-rankedFindingsPanel--depthBand' : ''}${rankedSuppressIntro ? ' pqat-rankedFindingsPanel--graphQuiet pqat-rankedFindingsPanel--stageQuiet' : ''}`}
+      data-pqat-ranked-stage={rankedSuppressIntro ? 'supporting' : 'default'}
+      data-pqat-ranked-thread-staged={rankedSuppressIntro && rankedDepthLayout ? '1' : '0'}
+      data-pqat-panel-depth="lower"
+      style={{ minWidth: 0 }}
       aria-labelledby={ANALYZE_RANKED_FINDINGS_HEADING_ID}
       aria-describedby={rankedRootDescribedBy}
+      data-pqat-ranked-heading-mode={rankedHeadingMode}
       tabIndex={-1}
     >
       {showPivotContinuity ? (
@@ -251,38 +303,66 @@ export function AnalyzeFindingsPanel(props: {
           aria-labelledby={ANALYZE_RANKED_FINDINGS_HEADING_ID}
           aria-describedby={rankedContinuityId}
         >
-          <div className="pqat-rankedFindingsPanel__head">
-            <div className="pqat-eyebrow">Ranked</div>
-            <span
-              className="pqat-rankedThreadHint"
-              id={rankedContinuityId}
-              data-testid="analyze-ranked-handoff-hint"
-              data-pqat-ranked-handoff-origin={rankedHandoffOrigin}
-            >
-              {analyzeRankedPivotThreadLabel(rankedHandoffOrigin)}
-            </span>
+          <div className={`pqat-rankedFindingsPanel__head${onReturnToLiveThread ? ' pqat-rankedFindingsPanel__head--split' : ''}`}>
+            <div className="pqat-rankedFindingsPanel__headCluster">
+              <span
+                className={`pqat-rankedThreadHint${graphPivotFromIssueBand ? ' pqat-rankedThreadHint--graphIssueThread' : ''}`}
+                id={rankedContinuityId}
+                data-testid="analyze-ranked-handoff-hint"
+                data-pqat-ranked-handoff-origin={rankedHandoffOrigin}
+              >
+                {analyzeRankedPivotThreadLabel(rankedHandoffOrigin, {
+                  fromGraphIssueBand: graphPivotFromIssueBand,
+                  graphPivotLocalCitationCount: graphPivotFromIssueBand ? graphPivotLocalCitationCount : undefined,
+                  graphPivotFromIssueBandNonPrimary: graphPivotFromIssueBand ? graphPivotFromIssueBandNonPrimary : undefined,
+                })}
+              </span>
+            </div>
+            {onReturnToLiveThread ? (
+              <button
+                type="button"
+                className="pqat-btn pqat-btn--sm pqat-btn--ghost pqat-movementReturnBtn"
+                data-testid="analyze-ranked-return-live-thread"
+                aria-label="Return to live plan thread"
+                onClick={() => onReturnToLiveThread()}
+              >
+                Live thread
+              </button>
+            ) : null}
           </div>
           <h2 id={ANALYZE_RANKED_FINDINGS_HEADING_ID} aria-describedby={headingDescribedBy}>
-            Findings
+            {rankedHeadingText}
           </h2>
         </div>
       ) : (
         <>
-          <div className="pqat-rankedFindingsPanel__head">
-            <div className="pqat-eyebrow">Ranked</div>
-            {showRankedRestoredBandHint ? (
-              <span
-                id={rankedRestoredBandHintId}
-                className="pqat-rankedThreadHint"
-                data-testid="analyze-ranked-restored-hint"
-                data-pqat-ranked-handoff-origin="link"
+          <div className={`pqat-rankedFindingsPanel__head${onReturnToLiveThread ? ' pqat-rankedFindingsPanel__head--split' : ''}`}>
+            <div className="pqat-rankedFindingsPanel__headCluster">
+              {showRankedRestoredBandHint ? (
+                <span
+                  id={rankedRestoredBandHintId}
+                  className="pqat-rankedThreadHint"
+                  data-testid="analyze-ranked-restored-hint"
+                  data-pqat-ranked-handoff-origin="link"
+                >
+                  {ANALYZE_RANKED_BAND_RESTORED_HINT}
+                </span>
+              ) : null}
+            </div>
+            {onReturnToLiveThread ? (
+              <button
+                type="button"
+                className="pqat-btn pqat-btn--sm pqat-btn--ghost pqat-movementReturnBtn"
+                data-testid="analyze-ranked-return-live-thread"
+                aria-label="Return to live plan thread"
+                onClick={() => onReturnToLiveThread()}
               >
-                {ANALYZE_RANKED_BAND_RESTORED_HINT}
-              </span>
+                Live thread
+              </button>
             ) : null}
           </div>
           <h2 id={ANALYZE_RANKED_FINDINGS_HEADING_ID} aria-describedby={headingDescribedBy}>
-            Findings
+            {rankedHeadingText}
           </h2>
         </>
       )}
@@ -294,24 +374,57 @@ export function AnalyzeFindingsPanel(props: {
           aria-live="polite"
           aria-atomic="true"
         >
-          On the matching row — full write-up below.
+          {graphPivotFromIssueBand
+            ? analyzeRankedGraphBandArrivalCue(Math.max(1, graphPivotLocalCitationCount), {
+                openedNonPrimary: graphPivotFromIssueBandNonPrimary,
+              })
+            : 'Matching row below.'}
         </div>
       ) : null}
-      <p className="pqat-hint" style={{ marginBottom: 8 }}>
-        Row selects the operator. Plan band shows <strong>previews</strong>; <strong>Open in ranked list</strong> is the full write-up.
-      </p>
-      <details className="pqat-details pqat-details--muted" style={{ marginBottom: 12 }}>
-        <summary>Rule letter reference</summary>
-        <p className="pqat-hint" style={{ marginTop: 8, marginBottom: 0 }}>
-          J/F indexing, R index-heavy paths, S bitmap recheck, P chunk+bitmap, Q nested-loop, L hash join, M materialize, K sort — see catalog in docs.
+      {summaryTriageDemoted && rankedSuppressIntro && !showPivotContinuity ? (
+        <div
+          className="pqat-rankedDemotedWayfind"
+          style={{ marginBottom: 10, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}
+          data-testid="analyze-ranked-demoted-summary-wayfind"
+        >
+          <p className="pqat-hint pqat-hint--tight" style={{ margin: 0, flex: '1 1 220px' }}>
+            Follows graph thread.
+          </p>
+          {onJumpRankedForActiveThread ? (
+            <button
+              type="button"
+              className="pqat-btn pqat-btn--sm pqat-btn--ghost"
+              data-testid="analyze-ranked-jump-active-writeup"
+              onClick={() => onJumpRankedForActiveThread()}
+            >
+              Open write-up
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {rankedSuppressIntro ? null : (
+        <p className="pqat-hint pqat-hint--tight" style={{ marginBottom: 8 }} data-testid="analyze-ranked-findings-intro">
+          {rankedDepthLayout ? (
+            <>Issue in graph band; full evidence here.</>
+          ) : (
+            <>Row selects operator · full write-ups.</>
+          )}
         </p>
-      </details>
+      )}
+      {rankedSuppressIntro && rankedDepthLayout ? null : (
+        <details className="pqat-details pqat-details--muted" style={{ marginBottom: 12 }}>
+          <summary>Rule letters</summary>
+          <p className="pqat-hint" style={{ marginTop: 8, marginBottom: 0 }}>
+            J/F indexing, R index paths, S bitmap recheck, P chunk+bitmap, Q nested-loop, L hash join, M materialize, K sort.
+          </p>
+        </details>
+      )}
       <div style={{ display: 'flex', gap: 10, marginBottom: 12, alignItems: 'center' }}>
         <input
           className="pqat-input"
           value={findingSearch}
           onChange={(e) => setFindingSearch(e.target.value)}
-          placeholder="Search findings (title/summary/rule)"
+          placeholder="Search findings…"
           style={{ flex: 1 }}
         />
         <select
@@ -332,18 +445,20 @@ export function AnalyzeFindingsPanel(props: {
         <VirtualizedListColumn
           ref={virtualListRef}
           count={filteredFindings.length}
-          estimateSize={200}
+          estimateSize={106}
           aria-label="Findings list (scroll for more)"
         >
           {(i) => renderFindingRow(filteredFindings[i]!)}
         </VirtualizedListColumn>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>{filteredFindings.map((f) => renderFindingRow(f))}</div>
+        <div className="pqat-rankedFindingList">{filteredFindings.map((f) => renderFindingRow(f))}</div>
       )}
       {useVirtual ? (
-        <p className="pqat-hint" style={{ marginTop: 10, marginBottom: 0 }}>
-          Showing {filteredFindings.length} findings in a scrollable window for responsiveness.
-        </p>
+        rankedSuppressIntro ? null : (
+          <p className="pqat-hint" style={{ marginTop: 10, marginBottom: 0 }}>
+            Showing {filteredFindings.length} findings in a scrollable window for responsiveness.
+          </p>
+        )
       ) : null}
       {copyFinding.status ? (
         <div className="pqat-hint" role="status" aria-live="polite" aria-atomic="true" style={{ marginTop: 10 }}>

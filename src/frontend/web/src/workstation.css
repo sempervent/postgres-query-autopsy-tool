@@ -846,6 +846,26 @@
   box-shadow: none;
 }
 
+/* Phase 153 — stable anchor when issue headline model is absent (defensive; visually quiet) */
+.pqat-graphIssueSummary--neutralBand {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--accent-border) 32%, var(--border));
+  background: color-mix(in srgb, var(--surface-2) 28%, var(--surface));
+  box-shadow: none;
+}
+
+/* Phase 154 — neutral band reads as a deliberate live-thread destination, not a blank */
+.pqat-graphIssueSummary--neutralBand .pqat-graphIssueSummary__eyebrow {
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--accent-border) 52%, var(--text-tertiary));
+}
+
+.pqat-graphIssueSummary__neutralBody {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
 .pqat-graphIssueSummary__eyebrow {
   font-size: 0.625rem;
   font-weight: 700;
@@ -892,6 +912,454 @@
   font-size: 0.8125rem;
   line-height: 1.45;
   color: var(--text-secondary);
+}
+
+/* Phase 138 — graph-primary issue band + concrete inspect-next */
+.pqat-graphIssueSummary--primaryBand {
+  border-color: color-mix(in srgb, var(--accent-border) 55%, var(--border));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent-border) 12%, transparent),
+    0 1px 0 color-mix(in srgb, var(--border-subtle) 65%, transparent);
+}
+
+.pqat-graphIssueSummary__inspect {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--border-subtle) 88%, transparent);
+}
+
+.pqat-graphIssueSummary__inspectLabel {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  margin-bottom: 4px;
+}
+
+.pqat-graphIssueSummary__inspectAction {
+  margin: 0 0 4px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  font-weight: 650;
+  color: var(--text-h);
+}
+
+.pqat-graphIssueSummary__inspectSupport {
+  margin: 0 0 8px;
+}
+
+.pqat-graphIssueSummary__detailBtn {
+  align-self: flex-start;
+}
+
+/* Phase 141 — investigation mode: command row + slightly stronger band */
+.pqat-graphIssueSummary--investigation {
+  border-color: color-mix(in srgb, var(--accent-border) 72%, var(--border));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent-border) 22%, transparent),
+    0 3px 14px color-mix(in srgb, var(--accent-bg) 18%, transparent);
+}
+
+.pqat-graphIssueSummary__actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.pqat-graphIssueSummary__actionRow .pqat-graphIssueSummary__detailBtn,
+.pqat-graphIssueSummary__actionRow .pqat-graphIssueSummary__rankedBtn {
+  align-self: center;
+}
+
+/* Phase 142 — single CTA in the row reads as intentional, not a half-empty flex strip */
+.pqat-graphIssueSummary__actionRow:has(> :only-child) {
+  justify-content: stretch;
+}
+
+.pqat-graphIssueSummary__actionRow:has(> :only-child) .pqat-btn {
+  flex: 1 1 12rem;
+  justify-content: center;
+}
+
+.pqat-graphIssueSummary__whyFold {
+  margin: 0 0 8px;
+}
+
+.pqat-graphIssueSummary__whyFoldSummary {
+  cursor: pointer;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.pqat-graphIssueSummary__whyFoldBody {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.pqat-graphIssueSummary__whyFoldSupport {
+  margin: 6px 0 0;
+}
+
+/* Phase 143 — visible impact line + compact “also watch” without reopening disclosure */
+.pqat-graphIssueSummary__whyInline {
+  margin: 0 0 6px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pqat-graphIssueSummary__whyInlineLabel {
+  font-weight: 650;
+  color: var(--text-h);
+}
+
+.pqat-graphIssueSummary__alsoCue {
+  margin: 0 0 8px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--text-tertiary) 92%, var(--text-secondary));
+}
+
+/* Phase 144 — one compact Write-up row: default strongest, optional alternate without extra panels */
+.pqat-graphIssueSummary__rankedBranch {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 14rem;
+  min-width: min(100%, 12rem);
+}
+
+.pqat-graphIssueSummary__rankedBranchLabel {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+/* Phase 145 — one line: chosen path vs strongest default */
+.pqat-graphIssueSummary__chosenPathCue {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--text-tertiary) 88%, var(--text-secondary));
+}
+
+.pqat-graphIssueSummary__rankedBranchRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.pqat-graphIssueSummary__rankedSelect {
+  flex: 1 1 10rem;
+  min-width: 8rem;
+  font-size: 0.8125rem;
+  padding: 6px 8px;
+}
+
+.pqat-graphIssueSummary__rankedOpenBtn {
+  flex: 0 0 auto;
+}
+
+aside[data-pqat-rail-digest='1'] .pqat-planGuideRail__body {
+  font-size: 0.9375rem;
+}
+
+aside[data-pqat-rail-digest='1'] .pqat-planGuideRail__header .pqat-help-inline {
+  max-width: 48ch;
+}
+
+.pqat-bottleneckCard__detail--digest {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Phase 139 — graph-selected: lower band even quieter */
+.pqat-rankedFindingsPanel--graphQuiet {
+  opacity: 0.92;
+}
+
+.pqat-rankedFindingsPanel--graphQuiet .pqat-rankedFindingsPanel__head .pqat-eyebrow {
+  letter-spacing: 0.06em;
+}
+
+.pqat-summaryDeck--graphSelected .pqat-commandTitle {
+  font-size: clamp(1.05rem, 2.2vw, 1.2rem);
+}
+
+.pqat-summaryDeck--graphSelected .pqat-triageDeck {
+  margin-top: 4px;
+}
+
+/* Phase 159 — thread stage: global plan briefing stands down vs graph-led investigation */
+.pqat-summaryDeck--graphSelected .pqat-planBriefingCallout--threadStage {
+  opacity: 0.93;
+  border-color: color-mix(in srgb, var(--border-subtle) 94%, var(--border));
+  box-shadow: none;
+}
+
+.pqat-summaryDeck--graphSelected .pqat-planBriefingCallout--threadStage .pqat-planBriefingHint {
+  display: none;
+}
+
+[data-pqat-analyze-workspace-focus='1'] {
+  gap: 14px;
+}
+
+[data-pqat-analyze-workspace-focus='1'].pqat-analyzeWorkspaceRow--paired {
+  gap: 12px;
+}
+
+.pqat-planWorkspace--graphSelected .pqat-planWorkspaceLayoutHint__summary {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--text-tertiary);
+}
+
+/* Phase 159 — plan workspace header recedes slightly when the issue band owns attention */
+.pqat-planWorkspace--threadStage > div:first-child .pqat-eyebrow {
+  color: var(--text-tertiary);
+}
+
+.pqat-planWorkspace--threadStage > div:first-child h2 {
+  font-size: clamp(1rem, 2vw, 1.15rem);
+  opacity: 0.94;
+}
+
+.pqat-graphLocalFindingsShelf--folded .pqat-graphLocalFindingsShelf__fold {
+  border: 1px solid color-mix(in srgb, var(--border-subtle) 88%, var(--border));
+  border-radius: 10px;
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+
+.pqat-graphLocalFindingsShelf__foldSummary {
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.pqat-railDigestFold > summary {
+  list-style: none;
+}
+
+.pqat-railDigestFold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pqat-rankedFindingsPanel--depthBand {
+  border-color: color-mix(in srgb, var(--border-subtle) 92%, var(--border));
+  background: color-mix(in srgb, var(--surface) 96%, var(--surface-2));
+}
+
+.pqat-optimizationPanel--depthBand {
+  border-color: color-mix(in srgb, var(--border-subtle) 92%, var(--border));
+  background: color-mix(in srgb, var(--surface) 96%, var(--surface-2));
+}
+
+.pqat-selectedNodePanel--graphPrimary {
+  scroll-margin-top: 14px;
+}
+
+/* Phase 159 — selected node readout stands down vs Ranked during graph focus */
+.pqat-selectedNodePanel--stageQuiet.pqat-selectedNodePanel--graphPrimary {
+  padding: 12px 14px;
+  opacity: 0.94;
+  border-color: color-mix(in srgb, var(--border-subtle) 94%, var(--border));
+  background: color-mix(in srgb, var(--surface) 98%, var(--surface-2));
+}
+
+.pqat-optimizationPanel--stageQuiet {
+  opacity: 0.93;
+}
+
+[data-pqat-plan-guide-stage='echoFolded'] .pqat-planGuideRail__header .pqat-help-inline {
+  opacity: 0.88;
+}
+
+/* Phase 165 — staged thread: operator readout column first; findings + experiments recede until needed */
+[data-pqat-lower-band-stage='thread'] [data-pqat-lower-band-primary-next='1'] {
+  opacity: 1;
+}
+
+[data-pqat-lower-band-stage='thread'] [data-pqat-lower-band-quiet='1'] {
+  opacity: 0.86;
+}
+
+.pqat-selectedNodePanel--threadPrimaryNext.pqat-selectedNodePanel--stageQuiet.pqat-selectedNodePanel--graphPrimary {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--accent-border) 26%, var(--border-subtle));
+}
+
+[data-pqat-rail-thread-stage='1'] .pqat-planGuideRail__body {
+  opacity: 0.9;
+}
+
+[data-pqat-rail-thread-stage='1'] .pqat-planGuideRail__header .pqat-help-inline {
+  opacity: 0.82;
+}
+
+.pqat-suggestionsThreadDefer > summary {
+  list-style: none;
+}
+
+.pqat-suggestionsThreadDefer > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pqat-suggestionsThreadDefer__summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.pqat-suggestionsThreadDefer__label {
+  font-size: 0.625rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.pqat-suggestionsThreadDefer__count {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--text-secondary);
+}
+
+.pqat-suggestionsThreadDefer__body {
+  margin-top: 8px;
+}
+
+[data-pqat-analyze-investigation-stage='thread'] .pqat-analyzeLowerBand--threadFocus {
+  gap: 12px;
+}
+
+/* Phase 162 — progressive depth: lower band is one evidence layer, not competing mini-apps */
+.pqat-analyzeLowerBand--progressiveDepth {
+  gap: 12px;
+  padding-top: 10px;
+  margin-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--border-subtle) 65%, transparent);
+}
+
+[data-pqat-analyze-investigation-stage='thread'] .pqat-analyzeLowerBand--progressiveDepth {
+  padding-top: 8px;
+  margin-top: 8px;
+}
+
+.pqat-panel--lowerDepth.pqat-panel--detail {
+  padding: 12px 14px;
+  border-radius: 11px;
+  box-shadow: none;
+  border-color: color-mix(in srgb, var(--border-subtle) 92%, var(--border));
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
+}
+
+.pqat-panel--lowerDepth.pqat-panel--detail:hover {
+  border-color: color-mix(in srgb, var(--border-subtle) 88%, var(--border));
+}
+
+.pqat-panel--lowerDepth.pqat-rankedFindingsPanel--depthBand,
+.pqat-panel--lowerDepth.pqat-optimizationPanel--depthBand {
+  background: color-mix(in srgb, var(--surface) 96%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--border-subtle) 90%, var(--border));
+}
+
+.pqat-panel--lowerDepth.pqat-rankedFindingsPanel--pivotContinuity {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent-bg) 9%, var(--surface)) 0,
+    transparent 36px
+  );
+}
+
+.pqat-panel--lowerDepth.pqat-rankedFindingsPanel--arrivalCue {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-border) 14%, transparent);
+}
+
+.pqat-panel--lowerDepth.pqat-rankedFindingsPanel h2 {
+  margin-bottom: 0.35rem;
+}
+
+.pqat-panel--lowerDepth.pqat-panel--detail > .pqat-eyebrow:first-child {
+  margin-bottom: 2px;
+}
+
+.pqat-panel--lowerDepth.pqat-selectedNodePanel .pqat-selectedNodePanel__titleRow {
+  margin-bottom: 8px;
+}
+
+.pqat-panel--lowerDepth.pqat-selectedNodePanel .pqat-selectedNodePanel__title {
+  font-size: clamp(1rem, 2.4vw, 1.15rem);
+}
+
+.pqat-readoutShell--lowerDepth.pqat-panel--workspace {
+  padding: 11px 12px;
+  border-color: color-mix(in srgb, var(--border-subtle) 94%, var(--border));
+  background: color-mix(in srgb, var(--surface-2) 22%, var(--surface));
+  box-shadow: none;
+}
+
+/* Ranked rows: list-like depth, not boxed cards */
+.pqat-rankedFindingRow.clickableRow {
+  padding: 10px;
+  border-radius: 9px;
+  box-shadow: none;
+  border: 1px solid color-mix(in srgb, var(--border-subtle) 96%, var(--border));
+  background: transparent;
+}
+
+.pqat-rankedFindingRow.clickableRow:hover {
+  background: color-mix(in srgb, var(--surface-2) 38%, transparent);
+}
+
+.pqat-rankedFindingRow.clickableRow--selected {
+  border-color: var(--accent-border);
+  box-shadow: inset 3px 0 0 0 var(--accent-border);
+  background: color-mix(in srgb, var(--accent-bg) 6%, transparent);
+}
+
+/* Thread investigation: graph issue band leads; local shelf steps down */
+[data-pqat-analyze-investigation-stage='thread'] .pqat-graphInvestigationStack > .pqat-graphFrame + .pqat-graphIssueSummary {
+  margin-top: 6px;
+}
+
+[data-pqat-analyze-investigation-stage='thread'] .pqat-graphInvestigationStack > .pqat-graphIssueSummary + .pqat-graphLocalFindingsShelf--workspace {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border-color: color-mix(in srgb, var(--accent) 14%, var(--border-subtle));
+  background: color-mix(in srgb, var(--accent-bg) 7%, var(--surface));
+  box-shadow: none;
+}
+
+[data-pqat-analyze-investigation-stage='thread']
+  .pqat-graphInvestigationStack
+  > .pqat-graphIssueSummary
+  + .pqat-graphLocalFindingsShelf--workspace
+  .pqat-graphLocalFindingsShelf__list {
+  gap: 8px;
 }
 
 /* Phase 123: compact findings under the graph / in selected-node detail */
@@ -944,6 +1412,18 @@
 
 .pqat-localFindingPreview--secondary {
   opacity: 0.96;
+}
+
+/* Phase 146: graph-band picked citation (may not be the strongest preview row). */
+.pqat-localFindingPreview--activeThread {
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent-border) 55%, transparent);
+  padding-left: 8px;
+  margin-left: -4px;
+  border-radius: 8px;
+}
+
+.pqat-planWorkspaceHiddenRankedCue {
+  max-width: 52ch;
 }
 
 .pqat-localFindingPreview__badge {
@@ -1042,6 +1522,24 @@
   scroll-margin-top: 12px;
 }
 
+/* Phase 156 — narrow Ranked column: stack heading row so “Live thread” stays tappable */
+#analyze-ranked-findings.pqat-rankedFindingsPanel {
+  container-type: inline-size;
+  container-name: rankedfindings;
+}
+
+@container rankedfindings (max-width: 420px) {
+  .pqat-rankedFindingsPanel__head--split {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pqat-rankedFindingsPanel__head--split .pqat-movementReturnBtn {
+    margin-left: 0;
+    align-self: flex-start;
+  }
+}
+
 .pqat-rankedFindingsPanel:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent-border) 65%, transparent);
   outline-offset: 3px;
@@ -1059,6 +1557,62 @@
   align-items: baseline;
   gap: 8px 12px;
   margin-bottom: 2px;
+}
+
+/* Phase 155 — Ranked ↔ live thread return sits in the heading row without crowding the thread hint */
+.pqat-rankedFindingsPanel__headCluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  min-width: 0;
+  flex: 1 1 160px;
+}
+
+.pqat-rankedFindingsPanel__head--split {
+  align-items: center;
+  width: 100%;
+}
+
+.pqat-movementReturnBtn {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+/* Phase 155–156 — selected node title + return; container tightens stacking */
+.pqat-selectedNodePanel.pqat-panel--detail {
+  container-type: inline-size;
+  container-name: selectednodedetail;
+}
+
+/* Phase 155 — selected node title + return (graph-primary only) */
+.pqat-selectedNodePanel__titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 0 0 10px;
+}
+
+@container selectednodedetail (max-width: 360px) {
+  .pqat-selectedNodePanel__titleRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pqat-selectedNodePanel__titleRow .pqat-movementReturnBtn {
+    margin-left: 0;
+    align-self: flex-start;
+  }
+}
+
+.pqat-selectedNodePanel__title {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--text-h);
 }
 
 /* Phase 131 — Compare pair inspector thread hint (sibling to Analyze ranked hint) */
@@ -1088,6 +1642,12 @@
   font-weight: 550;
   color: var(--text-tertiary);
   letter-spacing: 0.01em;
+}
+
+/* Phase 157 — graph-band pivot: thread line scans as “this row’s role” vs generic continuation */
+.pqat-rankedThreadHint--graphIssueThread {
+  font-weight: 650;
+  color: color-mix(in srgb, var(--text-secondary) 88%, var(--text-h));
 }
 
 /* Phase 129/130: short-lived confirmation after open-from-plan focus lands — calm thread, not a banner */
@@ -1124,6 +1684,588 @@
 /* Graph legend moved above the canvas (Phase 129) — keeps skip link clear of overlapping hints */
 .pqat-graphLegendHint {
   color: var(--text-tertiary);
+}
+
+/* Phase 161 — Ranked row + suggestion card: prose folded by default */
+.pqat-rankedFindingWriteup__summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.pqat-suggestionContextFold summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+/* Phase 163 — inner compression (Ranked / Suggestions / Selected node readout) */
+.pqat-rankedFindingList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pqat-rankedFindingRow__anchorLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--text-secondary);
+}
+
+.pqat-rankedFindingRow__anchorMain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pqat-triagePrimaryCue--dense {
+  display: inline-block;
+  margin: 0;
+  font-size: 0.5625rem;
+  letter-spacing: 0.05em;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--accent-border) 40%, var(--border-subtle));
+  background: color-mix(in srgb, var(--accent-bg) 10%, transparent);
+}
+
+.pqat-rankedFindingRow__anchorMono {
+  font-family: var(--mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pqat-rankedFindingRow__joinCtx {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-secondary);
+}
+
+.pqat-rankedFindingRow__titleLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+  margin-top: 4px;
+}
+
+.pqat-rankedFindingRow__title {
+  font-weight: 750;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  flex: 1 1 120px;
+  min-width: 0;
+  color: var(--text-h);
+}
+
+.pqat-rankedFindingRow__conf {
+  font-size: 0.625rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  margin-left: auto;
+}
+
+.pqat-rankedFindingRow__rule {
+  margin-top: 3px;
+  font-size: 10px;
+  line-height: 1.25;
+  color: var(--text-tertiary);
+  font-family: var(--mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pqat-rankedFindingRow .pqat-rankedFindingWriteup {
+  margin-top: 6px;
+}
+
+.pqat-rankedFindingRow.clickableRow {
+  padding: 8px 10px;
+}
+
+/* Suggestions: compact body — category chip removed (family hint carries lane); lighter signal boxes */
+.pqat-suggestionCardBody {
+  padding: 10px;
+}
+
+.pqat-suggestionCardBody__leadKicker {
+  font-size: 10px;
+  margin: 0 0 4px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-weight: 650;
+  color: var(--text-tertiary);
+}
+
+.pqat-guidedSuggestion--compact {
+  padding-left: 3px;
+  border-left-width: 2px;
+  margin-left: -1px;
+}
+
+.pqat-suggestionCardBody__title {
+  font-weight: 750;
+  font-size: 0.875rem;
+  line-height: 1.28;
+  color: var(--text-h);
+}
+
+.pqat-suggestionFamilyHint--dense {
+  margin-top: 2px;
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  color: var(--text-tertiary);
+}
+
+.pqat-suggestionCardBody__chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  align-items: center;
+}
+
+.pqat-suggestionCardBody__dupHint {
+  margin-top: 6px;
+  font-size: 11px;
+}
+
+.pqat-suggestionCardBody__actions {
+  margin-top: 6px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.pqat-signalLine--suggestionDense {
+  margin-top: 6px;
+  padding: 6px 10px;
+  gap: 2px;
+}
+
+.pqat-signalLine__text--muted {
+  color: var(--text-secondary);
+}
+
+.pqat-suggestionContextFold--dense {
+  margin-top: 6px;
+}
+
+.pqat-suggestionContextFold__summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.pqat-suggestionContextFold__summaryBody {
+  margin-top: 6px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.pqat-suggestionContextFold__validate {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* Phase 164 — expanded evidence stays compact (Ranked write-up, suggestion Full evidence) */
+.pqat-rankedFindingWriteup__lead {
+  margin-top: 6px;
+  font-size: 0.8125rem;
+  line-height: 1.42;
+  color: var(--text);
+}
+
+.pqat-rankedFindingWriteup__explanation {
+  margin-top: 6px;
+  font-size: 0.8125rem;
+  line-height: 1.42;
+  white-space: pre-wrap;
+  color: var(--text-secondary);
+}
+
+.pqat-rankedFindingWriteup__suggestion {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.pqat-rankedFindingWriteup__suggestionLbl {
+  flex: 0 0 auto;
+  font-size: 0.5625rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.pqat-rankedFindingWriteup__suggestionText {
+  flex: 1 1 180px;
+  min-width: 0;
+  color: var(--text);
+}
+
+.pqat-suggestionFullEvidence {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pqat-suggestionFullEvidence__first.pqat-signalLine--suggestionDense {
+  margin-top: 0;
+}
+
+.pqat-suggestionFullEvidence .pqat-signalLine--suggestionDense {
+  margin-top: 0;
+  padding: 5px 8px;
+}
+
+.pqat-suggestionFullEvidence__preWrap {
+  white-space: pre-wrap;
+}
+
+.pqat-suggestionFullEvidence__block {
+  margin-top: 2px;
+}
+
+.pqat-suggestionFullEvidence__blockLbl {
+  font-size: 0.5625rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  margin-bottom: 3px;
+}
+
+.pqat-suggestionFullEvidence__list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 0.75rem;
+  line-height: 1.38;
+  color: var(--text-secondary);
+}
+
+/* Selected node — advanced / raw blocks (aligned with lower-band density) */
+.pqat-selectedNodeHeavyFold {
+  margin-top: 8px;
+}
+
+.pqat-selectedNodeHeavyFold--tightTop {
+  margin-top: 4px;
+}
+
+.pqat-selectedNodeHeavyFold__summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 650;
+  opacity: 0.88;
+  list-style: none;
+}
+
+.pqat-selectedNodeHeavyFold__summary--strong {
+  font-size: 0.8125rem;
+  font-weight: 750;
+  opacity: 1;
+}
+
+.pqat-selectedNodeHeavyFold__empty {
+  margin-top: 6px;
+  opacity: 0.8;
+  font-size: 12px;
+}
+
+.pqat-selectedNodeHeavyMonoList {
+  margin: 6px 0 0;
+  padding-left: 16px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.38;
+}
+
+.pqat-selectedNodeHeavyMonoLine {
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  opacity: 0.9;
+  word-break: break-all;
+}
+
+.pqat-selectedNodeHeavyBuffer {
+  margin-top: 8px;
+}
+
+.pqat-selectedNodeHeavyBuffer__lbl {
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.pqat-selectedNodeHeavyBuffer__rows {
+  margin-top: 4px;
+  font-size: 12px;
+  font-family: var(--mono);
+  line-height: 1.42;
+}
+
+.pqat-selectedNodeHeavyHint {
+  margin-top: 8px;
+  font-size: 12px;
+  opacity: 0.85;
+  line-height: 1.4;
+}
+
+.pqat-selectedNodeHeavyWorkersCue {
+  margin-top: 6px;
+  font-size: 11px;
+  opacity: 0.85;
+  line-height: 1.35;
+}
+
+.pqat-selectedNodeHeavyWorkers {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pqat-selectedNodeHeavyWorkers__head,
+.pqat-selectedNodeHeavyWorkers__row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.5fr) minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1fr);
+  gap: 6px 10px;
+  align-items: baseline;
+}
+
+.pqat-selectedNodeHeavyPre {
+  margin-top: 6px;
+  overflow: auto;
+  font-size: 11px;
+  line-height: 1.35;
+  max-height: min(240px, 42vh);
+}
+
+/* Plan guide — tighter open folds (companion rail) */
+.pqat-planGuideRail .pqat-readoutDigestBlock {
+  margin-top: 6px;
+}
+
+.pqat-railSelectionDetails {
+  margin-top: 6px;
+}
+
+.pqat-railFoldBody {
+  margin-top: 6px;
+}
+
+.pqat-railFoldBody--readout {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.42;
+  opacity: 0.92;
+}
+
+.pqat-railFoldBody--signal {
+  margin-top: 6px;
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.pqat-railFoldBody--signalSoft {
+  margin-top: 6px;
+  font-size: 12px;
+  opacity: 0.88;
+}
+
+.pqat-railPlanNarrativeOpen {
+  margin-top: 6px;
+}
+
+.pqat-planGuideRail .pqat-storyBeatRow {
+  margin-bottom: 6px;
+}
+
+.pqat-planGuideRail .pqat-bottleneckCard .pqat-btn {
+  margin-top: 6px;
+}
+
+.pqat-planGuideSourceQuery {
+  margin-top: 8px;
+}
+
+.pqat-planGuideSourceQuery__pre {
+  margin-top: 6px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 11px;
+}
+
+.pqat-planGuideRail .pqat-planGuideTriageEcho .pqat-btn {
+  margin-top: 6px;
+}
+
+.pqat-readoutShell .pqat-technicalId {
+  margin-top: 6px;
+}
+
+.pqat-readoutShell .pqat-technicalId__code {
+  margin-top: 4px;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+.pqat-triageSuggestionCue--dense {
+  margin-bottom: 4px;
+  padding: 2px 6px;
+  font-size: 0.625rem;
+}
+
+/* Selected node: fewer boxed layers */
+.pqat-summaryContinuityCue--compact {
+  flex-direction: row;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+
+.pqat-selectedNodeFold {
+  margin-top: 8px;
+}
+
+.pqat-selectedNodeFold--first {
+  margin-top: 4px;
+}
+
+.pqat-selectedNodeFold__summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.pqat-selectedNodeFold__summary--strong {
+  font-size: 0.8125rem;
+  font-weight: 750;
+}
+
+.pqat-selectedNodeFold__body {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.pqat-selectedNodeInset {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--border-subtle) 92%, var(--border));
+  background: color-mix(in srgb, var(--surface-2) 40%, var(--surface));
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.pqat-selectedNodeSubtitle {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.35;
+  opacity: 0.88;
+  color: var(--text-secondary);
+}
+
+.pqat-selectedNodeWorkerCue {
+  margin-top: 6px;
+  font-size: 11px;
+  font-family: var(--mono);
+  opacity: 0.88;
+}
+
+.pqat-selectedNodeRelatedOpt {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.pqat-selectedNodeRelatedOpt__nextLabel {
+  font-weight: 650;
+  margin-bottom: 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-tertiary);
+}
+
+.pqat-selectedNodeRelatedOpt__summary {
+  opacity: 0.92;
+  line-height: 1.4;
+}
+
+.pqat-selectedNodeRelatedOpt__action {
+  margin-top: 6px;
+  line-height: 1.4;
+  opacity: 0.9;
+  font-size: 12px;
+}
+
+.pqat-selectedNodeRelatedOpt__actionLead {
+  font-weight: 650;
+}
+
+.pqat-selectedNodeInlineMeta {
+  font-size: 0.6875rem;
+  font-weight: 650;
+  color: var(--text-secondary);
+}
+
+.pqat-selectedNodeIndexList {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pqat-selectedNodeIndexList__item {
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--border-subtle) 95%, var(--border));
+  background: color-mix(in srgb, var(--surface-2) 25%, transparent);
+}
+
+.pqat-selectedNodeIndexList__path {
+  font-family: var(--mono);
+  opacity: 0.88;
+  margin-bottom: 2px;
+}
+
+.pqat-selectedNodeIndexList__signals {
+  margin-top: 3px;
+  font-size: 10px;
+  opacity: 0.75;
 }
 
 .pqat-planEvidenceShortcuts {
@@ -1304,6 +2446,12 @@
   color: var(--accent);
 }
 
+.pqat-graphLocalFindingsShelf__titleOnly {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
 .pqat-triageDeck {
   display: flex;
   flex-direction: column;
@@ -1313,6 +2461,128 @@
   border-radius: var(--pqat-radius-panel, 14px);
   border: 1px solid color-mix(in srgb, var(--accent-border) 22%, var(--border-subtle));
   background: color-mix(in srgb, var(--surface-2) 88%, var(--surface-1));
+}
+
+/* Phase 154 — subtle destination pulse after scroll/focus (no toasts) */
+@keyframes pqat-movement-arrival {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-border) 0%, transparent);
+  }
+  24% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--accent-border) 42%, var(--border)),
+      0 0 0 5px color-mix(in srgb, var(--accent-border) 14%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.pqat-movementArrivalCue {
+  animation: pqat-movement-arrival 2.05s ease-out 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pqat-movementArrivalCue {
+    animation: none;
+    outline: 2px solid color-mix(in srgb, var(--accent-border) 55%, var(--border));
+    outline-offset: 2px;
+  }
+}
+
+/* Phase 154 — demoted triage shell: scan-friendly disclosure + obvious quick-move toolbar */
+.pqat-summaryTakeawayDemotedShell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: flex-start;
+}
+
+.pqat-summaryTakeawayDemotedShell > .pqat-summaryTakeawayFold {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.pqat-summaryTakeawayFold__summary {
+  cursor: pointer;
+  font-weight: 700;
+  line-height: 1.35;
+  list-style: none;
+}
+
+.pqat-summaryTakeawayFold > .pqat-takeawayBand {
+  margin-top: 10px;
+}
+
+.pqat-summaryDemotedOrient {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.pqat-summaryDemotedToolbar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--border) 78%, var(--accent-border));
+  background: color-mix(in srgb, var(--surface) 35%, var(--surface-2));
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--border-subtle) 55%, transparent);
+  align-self: flex-start;
+}
+
+.pqat-summaryDemotedToolbar .pqat-btn--ghost {
+  border-color: color-mix(in srgb, var(--accent-border) 24%, var(--border));
+}
+
+@media (max-width: 520px) {
+  .pqat-summaryTakeawayDemotedShell {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pqat-summaryTakeawayDemotedShell > .pqat-summaryTakeawayFold {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .pqat-summaryDemotedToolbar {
+    width: 100%;
+    align-self: stretch;
+    justify-content: flex-start;
+  }
+}
+
+/* Phase 154 — hidden layout recovery surfaces share one visual + wording family */
+.pqat-hiddenRegionRecovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed color-mix(in srgb, var(--text-tertiary) 32%, var(--border));
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  background: color-mix(in srgb, var(--surface-2) 52%, var(--surface));
+}
+
+.pqat-hiddenRegionRecovery--tightTop {
+  margin-top: 8px;
+}
+
+.pqat-hiddenRegionRecovery .pqat-hint {
+  margin: 0;
+  flex: 1 1 180px;
+  min-width: 0;
+  color: var(--text-secondary);
+}
+
+.pqat-hiddenRegionRecovery .pqat-btn {
+  flex: 0 0 auto;
 }
 
 .pqat-takeawayBand--primary {

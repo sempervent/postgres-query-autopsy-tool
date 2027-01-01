@@ -65,5 +65,9 @@ export function AnalyzePlanTextTree(props: {
     )
   }
 
-  return <TreeNode nodeId={props.rootId} />
+  return (
+    <div data-testid="analyze-plan-text-tree">
+      <TreeNode nodeId={props.rootId} />
+    </div>
+  )
 }

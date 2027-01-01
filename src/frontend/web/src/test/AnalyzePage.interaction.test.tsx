@@ -6,6 +6,7 @@ import { waitForAnalyzeAppReady } from './waitForLazyApp'
 import { ANALYZE_PLAN_EXAMPLES } from '../examples/analyzePlanExamples'
 import { AnalysisNotFoundError, analyzePlanWithQuery, PlanParseError } from '../api/client'
 import { ANALYZE_WORKSPACE_LOCAL_STORAGE_KEY } from '../analyzeWorkspace/analyzeWorkspaceStorage'
+import { ANALYZE_SELECTED_NODE_ANCHOR_ID } from '../presentation/analyzeWayfindingAnchors'
 import '../components/analyze/AnalyzeOptimizationSuggestionsPanel'
 
 const { getAnalysisMock, fetchAppConfigMock } = vi.hoisted(() => ({
@@ -226,6 +227,22 @@ test('curated analyze examples expose stable try chips', async () => {
   }
 })
 
+test('Phase 162: lower band exposes progressive-depth staging hook', async () => {
+  vi.mocked(analyzePlanWithQuery).mockResolvedValue(mockAnalysis)
+  render(
+    <MemoryRouter initialEntries={['/']}>
+      <App />
+    </MemoryRouter>,
+  )
+  await waitForAnalyzeAppReady()
+  fireEvent.change(screen.getAllByPlaceholderText(/QUERY PLAN cell/i)[0], { target: { value: '[]' } })
+  fireEvent.click(screen.getAllByRole('button', { name: /Analyze/i })[0])
+  await screen.findByRole('button', { name: 'Finding: Test finding' }, { timeout: 15_000 })
+  const band = screen.getByLabelText('Findings and node detail')
+  expect(band).toHaveClass('pqat-analyzeLowerBand--progressiveDepth')
+  expect(band).toHaveAttribute('data-pqat-lower-band-depth', 'progressive')
+})
+
 test('Try example loads bundled sample JSON and runs analyze', async () => {
   const spy = vi.mocked(analyzePlanWithQuery)
   spy.mockImplementation(async (body: string) => {
@@ -243,6 +260,157 @@ test('Try example loads bundled sample JSON and runs analyze', async () => {
   await waitFor(() => expect(spy).toHaveBeenCalled())
   await waitFor(() => expect(screen.getByTestId('analyze-summary-takeaway')).toBeInTheDocument())
 })
+
+test('Phase 140: default root selection keeps graph investigation idle until user focuses the plan', async () => {
+  vi.mocked(analyzePlanWithQuery).mockResolvedValue(mockAnalysis)
+  render(
+    <MemoryRouter initialEntries={['/']}>
+      <App />
+    </MemoryRouter>,
+  )
+  await waitForAnalyzeAppReady()
+  fireEvent.change(screen.getAllByPlaceholderText(/QUERY PLAN cell/i)[0], { target: { value: '[]' } })
+  fireEvent.click(screen.getAllByRole('button', { name: /Analyze/i })[0])
+  await screen.findByRole('button', { name: 'Finding: Test finding' }, { timeout: 15_000 })
+
+  const root = document.querySelector('.pqat-page[data-pqat-analyze-graph-investigation]')
+  expect(root).toBeTruthy()
+  expect(root).toHaveAttribute('data-pqat-analyze-graph-investigation', 'idle')
+  expect(root).toHaveAttribute('data-pqat-analyze-investigation-via', 'none')
+  expect(document.querySelector('[data-pqat-summary-graph-selected="1"]')).toBeNull()
+
+  await waitFor(() => expect(document.querySelector('.react-flow__node[data-id="n1"]')).not.toBeNull(), { timeout: 15_000 })
+  fireEvent.click(document.querySelector('.react-flow__node[data-id="n1"]')!)
+
+  await waitFor(() => {
+    expect(document.querySelector('.pqat-page[data-pqat-analyze-graph-investigation]')).toHaveAttribute(
+      'data-pqat-analyze-graph-investigation',
+      'active',
+    )
+  })
+  await waitFor(() => {
+    expect(document.querySelector('.pqat-page[data-pqat-analyze-investigation-via]')).toHaveAttribute(
+      'data-pqat-analyze-investigation-via',
+      'canvas',
+    )
+  })
+}, 25_000)
+
+test('Phase 140: Clear resets graph investigation to idle', async () => {
+  vi.mocked(analyzePlanWithQuery).mockResolvedValue(mockAnalysis)
+  render(
+    <MemoryRouter initialEntries={['/']}>
+      <App />
+    </MemoryRouter>,
+  )
+  await waitForAnalyzeAppReady()
+  fireEvent.change(screen.getAllByPlaceholderText(/QUERY PLAN cell/i)[0], { target: { value: '[]' } })
+  fireEvent.click(screen.getAllByRole('button', { name: /Analyze/i })[0])
+  await screen.findByRole('button', { name: 'Finding: Test finding' }, { timeout: 15_000 })
+  await waitFor(() => expect(document.querySelector('.react-flow__node[data-id="n1"]')).not.toBeNull(), { timeout: 15_000 })
+  fireEvent.click(document.querySelector('.react-flow__node[data-id="n1"]')!)
+  await waitFor(() => {
+    expect(document.querySelector('.pqat-page[data-pqat-analyze-graph-investigation]')).toHaveAttribute(
+      'data-pqat-analyze-graph-investigation',
+      'active',
+    )
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+  await waitFor(() => {
+    expect(document.querySelector('.pqat-page[data-pqat-analyze-graph-investigation]')).toHaveAttribute(
+      'data-pqat-analyze-graph-investigation',
+      'idle',
+    )
+  })
+  expect(document.querySelector('.pqat-page[data-pqat-analyze-investigation-via]')).toHaveAttribute(
+    'data-pqat-analyze-investigation-via',
+    'none',
+  )
+}, 25_000)
+
+test('Phase 143: text tree selection marks investigation via text (not canvas)', async () => {
+  vi.mocked(analyzePlanWithQuery).mockResolvedValue(mockAnalysis)
+  render(
+    <MemoryRouter initialEntries={['/']}>
+      <App />
+    </MemoryRouter>,
+  )
+  await waitForAnalyzeAppReady()
+  fireEvent.change(screen.getAllByPlaceholderText(/QUERY PLAN cell/i)[0], { target: { value: '[]' } })
+  fireEvent.click(screen.getAllByRole('button', { name: /Analyze/i })[0])
+  await screen.findByRole('button', { name: 'Finding: Test finding' }, { timeout: 15_000 })
+  fireEvent.click(screen.getByRole('button', { name: 'Text' }))
+  await waitFor(() => expect(document.querySelector('.react-flow')).toBeNull())
+  fireEvent.click(screen.getByRole('button', { name: /Hash Join/i }))
+  await waitFor(() => {
+    expect(document.querySelector('.pqat-page[data-pqat-analyze-investigation-via]')).toHaveAttribute(
+      'data-pqat-analyze-investigation-via',
+      'text',
+    )
+  })
+}, 25_000)
+
+test('Phase 156: text-tree-led investigation shows Ranked live thread return after opening Ranked', async () => {
+  vi.mocked(analyzePlanWithQuery).mockResolvedValue(mockAnalysis)
+  render(
+    <MemoryRouter initialEntries={['/']}>
+      <App />
+    </MemoryRouter>,
+  )
+  await waitForAnalyzeAppReady()
+  fireEvent.change(screen.getAllByPlaceholderText(/QUERY PLAN cell/i)[0], { target: { value: '[]' } })
+  fireEvent.click(screen.getAllByRole('button', { name: /Analyze/i })[0])
+  await screen.findByRole('button', { name: 'Finding: Test finding' }, { timeout: 15_000 })
+  fireEvent.click(screen.getByRole('button', { name: 'Text' }))
+  await waitFor(() => expect(document.querySelector('.react-flow')).toBeNull())
+  const textTree = screen.getByTestId('analyze-plan-text-tree')
+  fireEvent.click(within(textTree).getByRole('button', { name: /Parallel Seq Scan/i }))
+  await waitFor(() => {
+    expect(document.querySelector('.pqat-page[data-pqat-analyze-investigation-via]')).toHaveAttribute(
+      'data-pqat-analyze-investigation-via',
+      'text',
+    )
+  })
+  fireEvent.click(screen.getByTestId('analyze-graph-issue-open-ranked-top'))
+  await waitFor(() => {
+    expect(screen.getByTestId('analyze-ranked-return-live-thread')).toBeInTheDocument()
+  })
+}, 25_000)
+
+test('Phase 143: graph issue band shows secondary cue when multiple findings cite the node', async () => {
+  vi.mocked(analyzePlanWithQuery).mockResolvedValueOnce({
+    ...mockAnalysis,
+    findings: [
+      mockAnalysis.findings[0],
+      {
+        ...mockAnalysis.findings[0],
+        findingId: 'f2',
+        title: 'Additional ranked signal',
+        severity: 1,
+        summary: 'Another summary clause here.',
+      },
+    ],
+  })
+  render(
+    <MemoryRouter initialEntries={['/']}>
+      <App />
+    </MemoryRouter>,
+  )
+  await waitForAnalyzeAppReady()
+  fireEvent.change(screen.getAllByPlaceholderText(/QUERY PLAN cell/i)[0], { target: { value: '[]' } })
+  fireEvent.click(screen.getAllByRole('button', { name: /Analyze/i })[0])
+  await screen.findByRole('button', { name: 'Finding: Test finding' }, { timeout: 15_000 })
+  await waitFor(() => expect(document.querySelector('.react-flow__node[data-id="n1"]')).not.toBeNull(), { timeout: 15_000 })
+  fireEvent.click(document.querySelector('.react-flow__node[data-id="n1"]')!)
+  const issue = await screen.findByTestId('analyze-graph-issue-summary')
+  expect(issue.querySelector('[data-testid="analyze-graph-issue-secondary-cue"]')).toBeTruthy()
+  expect(screen.getByTestId('analyze-graph-issue-ranked-branch')).toBeInTheDocument()
+  expect(screen.getByTestId('analyze-graph-issue-open-ranked-top')).toHaveTextContent('Open')
+  fireEvent.click(screen.getByTestId('analyze-graph-issue-open-ranked-top'))
+  await waitFor(() => {
+    expect(screen.getByText('Strongest · 2 cites · write-up')).toBeInTheDocument()
+  })
+}, 25_000)
 
 test('analyze workflow guide is visible on empty load and toggles', async () => {
   render(
@@ -483,7 +651,7 @@ test('optimization suggestions section shows title category and node jump', asyn
   expect(within(optSection).getByText(/Index experiments/i)).toBeInTheDocument()
   expect(within(optSection).getByText(/Medium confidence/i)).toBeInTheDocument()
   expect(within(optSection).queryByText(/Confidence: medium/i)).toBeNull()
-  expect(within(optSection).getByText(/Try next/i)).toBeInTheDocument()
+  expect(within(optSection).getByText(/^Next$/)).toBeInTheDocument()
   expect(within(optSection).getByRole('button', { name: /Focus Parallel Seq Scan on users/i })).toBeInTheDocument()
 })
 
@@ -688,22 +856,32 @@ test('graph node click shows in-graph issue summary and demoted shelf without au
   fireEvent.click(node!)
 
   const issue = await screen.findByTestId('analyze-graph-issue-summary')
-  expect(issue).toHaveTextContent(/What looks wrong here/i)
+  expect(issue).toHaveTextContent(/Live thread/i)
   expect(issue).toHaveTextContent('Test finding')
+  expect(screen.getByTestId('analyze-graph-issue-why-inline')).toBeInTheDocument()
+  expect(issue.querySelector('.pqat-graphIssueSummary__inspectLabel')).toHaveTextContent(/^Next$/)
+  expect(issue).toHaveTextContent(/timings|graph|Ranked|Read/i)
+
+  const timingsBtn = await screen.findByTestId('analyze-graph-issue-open-selected-detail')
+  expect(timingsBtn).toHaveTextContent(/Metrics/i)
+  expect(screen.getByTestId('analyze-graph-issue-open-ranked-top')).toBeInTheDocument()
+  fireEvent.click(timingsBtn)
+  await waitFor(() => expect(document.getElementById(ANALYZE_SELECTED_NODE_ANCHOR_ID)).not.toBeNull())
 
   const shelf = await screen.findByTestId('analyze-graph-local-findings-shelf')
   expect(shelf).toBeInTheDocument()
-  expect(shelf).toHaveTextContent('More in Ranked')
+  expect(screen.getByTestId('analyze-graph-local-shelf-fold-summary')).toBeInTheDocument()
+  expect(shelf).toHaveTextContent(/Other citations|More in Ranked/)
   expect(shelf).toHaveTextContent('Test finding')
   expect(shelf.querySelector('.pqat-localFindingPreview__summary')).toBeNull()
-  expect(within(shelf).getByTestId('analyze-graph-local-findings-shelf-see-f1')).toBeInTheDocument()
+  expect(within(shelf).queryByTestId('analyze-graph-local-findings-shelf-see-f1')).toBeNull()
   expect(screen.getByTestId('analyze-local-evidence-bridge')).toBeInTheDocument()
   expect(screen.queryByTestId('analyze-detail-local-findings-shelf')).toBeNull()
-  expect(screen.queryByText('Continues from plan')).not.toBeInTheDocument()
+  expect(screen.queryByText('From plan')).not.toBeInTheDocument()
 
-  fireEvent.click(within(shelf).getByTestId('analyze-graph-local-findings-shelf-see-f1'))
+  fireEvent.click(screen.getByTestId('analyze-graph-issue-open-ranked-top'))
   await waitFor(() => {
-    expect(screen.getByText('Continues from plan')).toBeInTheDocument()
+    expect(screen.getByText('Thread · write-up')).toBeInTheDocument()
   })
 }, 25_000)
 
@@ -723,11 +901,11 @@ test('local evidence bridge opens ranked list with continuation hint (explicit)'
   fireEvent.click(document.querySelector('.react-flow__node[data-id="n1"]')!)
 
   await screen.findByTestId('analyze-graph-local-findings-shelf')
-  expect(screen.queryByText('Continues from plan')).not.toBeInTheDocument()
+  expect(screen.queryByText('From plan')).not.toBeInTheDocument()
 
   fireEvent.click(screen.getByTestId('analyze-local-evidence-open-top-in-list'))
   await waitFor(() => {
-    expect(screen.getByText('Continues from plan')).toBeInTheDocument()
+    expect(screen.getByText('From plan')).toBeInTheDocument()
   })
 }, 25_000)
 

@@ -107,7 +107,7 @@ export function buildCompareSummaryCards(c: PlanComparisonResult | null): Compar
 export function compareWhatChangedMostCopy() {
   return {
     title: 'What changed most',
-    subtitle: 'Start here. Pick one improved and one worsened area, then inspect the selected pair panel for context and confidence.',
+    subtitle: 'Pick one improved and one worsened area, then inspect the selected pair panel for context and confidence.',
   }
 }
 

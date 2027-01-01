@@ -2,7 +2,8 @@ import type { OptimizationSuggestion } from '../api/types'
 
 /** Virtual row height hints for grouped optimization lists (Phase 48). */
 export const SUGGESTION_LIST_HEADER_ESTIMATE_PX = 36
-export const SUGGESTION_LIST_CARD_ESTIMATE_PX = 280
+/** Phase 164: denser card chrome + compact expanded evidence; `measureElement` still corrects. */
+export const SUGGESTION_LIST_CARD_ESTIMATE_PX = 192
 
 export type SuggestionListVirtualRow =
   | { kind: 'header'; key: string; label: string }

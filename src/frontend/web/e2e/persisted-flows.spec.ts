@@ -25,6 +25,7 @@ test('Analyze: Try example runs analyze and shows triage takeaway', async ({ pag
   await page.goto('/')
   await page.getByTestId('analyze-try-example-simple-seq-scan-capture').click()
   await expect(page.getByTestId('analyze-summary-takeaway')).toBeVisible({ timeout: 90_000 })
+  await expect(page.locator('.pqat-page[data-pqat-analyze-graph-investigation="idle"]')).toBeVisible()
 })
 
 test('Analyze: graph click shows in-graph issue summary + local shelf; ranked list not focused until explicit pivot', async ({
@@ -35,11 +36,22 @@ test('Analyze: graph click shows in-graph issue summary + local shelf; ranked li
   await expect(page.getByTestId('analyze-summary-heading')).toBeVisible({ timeout: 90_000 })
   await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 15_000 })
   await page.locator('.react-flow__node').first().click()
+  await expect(page.locator('.pqat-page[data-pqat-analyze-investigation-via="canvas"]')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByTestId('analyze-graph-issue-summary')).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByText('What looks wrong here')).toBeVisible()
+  await expect(page.getByTestId('analyze-graph-issue-summary').getByText('Live thread')).toBeVisible()
+  await expect(page.getByTestId('analyze-graph-issue-summary').locator('.pqat-graphIssueSummary__inspectLabel')).toHaveText(
+    /Next|Inspect next|Inspect/,
+  )
+  await expect(page.getByTestId('analyze-graph-issue-open-selected-detail')).toBeVisible()
+  await expect(page.getByTestId('analyze-graph-issue-open-ranked-top')).toBeVisible()
+  await page.getByTestId('analyze-graph-issue-open-selected-detail').click()
+  await expect
+    .poll(async () => page.evaluate(() => document.activeElement?.id === 'analyze-selected-node-anchor'))
+    .toBe(true)
   await expect(page.getByTestId('analyze-graph-local-findings-shelf')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByTestId('analyze-graph-local-shelf-fold-summary')).toBeVisible()
   // Graph selection alone must not trigger ranked-list pivot scroll/highlight (Phase 123/124).
-  await expect(page.getByText('Continues from plan')).toHaveCount(0)
+  await expect(page.getByText('From plan')).toHaveCount(0)
   await expect(page.getByTestId('analyze-local-evidence-bridge')).toBeVisible()
   await expect
     .poll(async () => page.evaluate(() => document.activeElement?.id === 'analyze-ranked-findings'))
@@ -53,9 +65,17 @@ test('Analyze: bridge Open in ranked list shows ranked continuation in ranked li
   await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 15_000 })
   await page.locator('.react-flow__node').first().click()
   await expect(page.getByTestId('analyze-graph-local-findings-shelf')).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByText('Continues from plan')).toHaveCount(0)
-  await page.getByTestId('analyze-local-evidence-open-top-in-list').click()
-  await expect(page.getByText('Continues from plan')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('From plan')).toHaveCount(0)
+  // Phase 144: multi-citation canvas path demotes the bridge — graph band remains the explicit Ranked pivot.
+  const bridgeOpen = page.getByTestId('analyze-local-evidence-open-top-in-list')
+  const usedBridge = await bridgeOpen.isVisible().catch(() => false)
+  if (usedBridge) {
+    await bridgeOpen.click()
+    await expect(page.getByText('From plan')).toBeVisible({ timeout: 15_000 })
+  } else {
+    await page.getByTestId('analyze-graph-issue-open-ranked-top').click()
+    await expect(page.getByTestId('analyze-ranked-handoff-hint')).toContainText(/write-up/i, { timeout: 15_000 })
+  }
   // DOM focus is the contract for keyboard/SR users; a11y "focused" can read inactive in headless.
   await expect
     .poll(async () =>
@@ -65,6 +85,100 @@ test('Analyze: bridge Open in ranked list shows ranked continuation in ranked li
       }),
     )
     .toBe(true)
+})
+
+test('Analyze: graph issue band Ranked CTA uses graph-to-ranked continuity thread', async ({ page }) => {
+  await page.goto('/')
+  await page.getByTestId('analyze-try-example-simple-seq-scan-capture').click()
+  await expect(page.getByTestId('analyze-summary-heading')).toBeVisible({ timeout: 90_000 })
+  await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 15_000 })
+  await page.locator('.react-flow__node').first().click()
+  await expect(page.getByTestId('analyze-graph-issue-open-ranked-top')).toBeVisible({ timeout: 15_000 })
+  await page.getByTestId('analyze-graph-issue-open-ranked-top').click()
+  const handoff = page.getByTestId('analyze-ranked-handoff-hint')
+  await expect(handoff).toBeVisible({ timeout: 15_000 })
+  await expect(handoff).toContainText(/\u00b7.*write-up|write-up/i)
+  await expect(handoff).not.toHaveText(/^From plan/)
+  await expect(page.locator('.pqat-rankedArrivalCue')).toContainText(/Full write-up for this thread|findings cite this node/i)
+  await expect
+    .poll(async () =>
+      page.evaluate(() => {
+        const el = document.activeElement
+        return el?.getAttribute('data-pqat-graph-pivot-from-issue-band') === '1'
+      }),
+    )
+    .toBe(true)
+  // Phase 155: bidirectional movement — Ranked exposes a quiet return to the live plan issue band.
+  await page.getByTestId('analyze-ranked-return-live-thread').click()
+  await expect(page.locator('#analyze-plan-issue-band')).toBeVisible({ timeout: 15_000 })
+  await expect
+    .poll(async () => page.evaluate(() => document.activeElement?.getAttribute('id') === 'analyze-plan-issue-band'))
+    .toBe(true)
+})
+
+test('Analyze: text tree Ranked → live thread return focuses plan issue band', async ({ page }) => {
+  await page.goto('/')
+  await page.getByTestId('analyze-try-example-simple-seq-scan-capture').click()
+  await expect(page.getByTestId('analyze-summary-heading')).toBeVisible({ timeout: 90_000 })
+  await page.getByRole('button', { name: 'Text' }).click()
+  await expect(page.locator('.react-flow')).toHaveCount(0, { timeout: 15_000 })
+  await page.getByRole('button', { name: /Seq Scan/i }).first().click()
+  await expect(page.locator('.pqat-page[data-pqat-analyze-investigation-via="text"]')).toBeVisible({ timeout: 15_000 })
+  const rankedCta = page.getByTestId('analyze-graph-issue-open-ranked-top')
+  await expect(rankedCta).toBeVisible({ timeout: 15_000 })
+  await rankedCta.click()
+  await expect(page.getByTestId('analyze-ranked-return-live-thread')).toBeVisible({ timeout: 15_000 })
+  await page.getByTestId('analyze-ranked-return-live-thread').click()
+  await expect(page.locator('#analyze-plan-issue-band')).toBeVisible({ timeout: 15_000 })
+  await expect
+    .poll(async () => page.evaluate(() => document.activeElement?.getAttribute('id') === 'analyze-plan-issue-band'))
+    .toBe(true)
+})
+
+test('Analyze: nested-loop sample graph band supports alternate local write-up + non-primary Ranked thread', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByTestId('analyze-try-example-nl-join-inner-heavy-capture').click()
+  await expect(page.getByTestId('analyze-summary-heading')).toBeVisible({ timeout: 90_000 })
+  await expect(page.locator('.react-flow__node').first()).toBeVisible({ timeout: 15_000 })
+  const lineItemsNode = page.locator('.react-flow__node').filter({ hasText: /line_items/i }).first()
+  await lineItemsNode.click()
+  await expect(page.locator('.pqat-page[data-pqat-analyze-investigation-via="canvas"]')).toBeVisible({ timeout: 15_000 })
+  const branch = page.getByTestId('analyze-graph-issue-ranked-branch')
+  await expect(branch).toBeVisible({ timeout: 20_000 })
+  const writeupSelect = branch.getByTestId('analyze-graph-issue-ranked-writeup-select')
+  await writeupSelect.selectOption({ index: 1 })
+  const rememberedFindingId = await writeupSelect.inputValue()
+  // Phase 148: summary deck demotes Start here when graph local thread ≠ global triage primary.
+  await expect(page.getByTestId('analyze-summary-takeaway')).toHaveAttribute('data-pqat-summary-triage-demoted', '1', {
+    timeout: 15_000,
+  })
+  await expect(page.getByTestId('analyze-summary-demoted-orient')).toContainText(/Global triage/i, { timeout: 15_000 })
+  await expect(page.getByTestId('analyze-ranked-demoted-summary-wayfind')).toContainText(/graph thread/i, { timeout: 15_000 })
+  // Phase 151–152: demoted summary quick row — Live thread + Ranked without opening the fold first.
+  await page.getByTestId('analyze-summary-jump-plan-band').click()
+  await expect(page.locator('#analyze-plan-issue-band')).toBeVisible({ timeout: 15_000 })
+  await expect
+    .poll(async () =>
+      page.evaluate(() => document.activeElement?.getAttribute('id') === 'analyze-plan-issue-band'),
+    )
+    .toBe(true)
+  await page.getByTestId('analyze-summary-jump-ranked').click()
+  await expect(page.getByTestId('analyze-ranked-handoff-hint')).toContainText(/Chosen · write-up/i, {
+    timeout: 15_000,
+  })
+  await expect(page.locator('.pqat-rankedArrivalCue')).toContainText(/Chosen row/i)
+  await expect
+    .poll(async () =>
+      page.evaluate(() => document.activeElement?.getAttribute('data-pqat-graph-pivot-tier') === 'alternate'),
+    )
+    .toBe(true)
+  // Phase 145: leave the node and return — graph band should still show the chosen write-up.
+  await page.locator('.react-flow__node').filter({ hasNotText: /line_items/i }).first().click()
+  await lineItemsNode.click()
+  await expect(writeupSelect).toHaveValue(rememberedFindingId)
+  await expect(page.getByTestId('analyze-graph-issue-open-ranked-top')).toContainText(/Open chosen/i)
 })
 
 test('Analyze: skip link focuses Ranked findings region', async ({ page }) => {
@@ -588,7 +702,7 @@ test('Analyze: suggested EXPLAIN copy captures wrapped SQL', async ({ page }) =>
   expect(clip).toMatch(/SELECT\s+1/i)
 })
 
-test('Analyze: Plan briefing exposes ordered inspect steps (structured Start here)', async ({ page }) => {
+test('Analyze: Plan briefing exposes ordered inspect steps (structured Primary lane)', async ({ page }) => {
   const planText = readFileSync(postgresJsonFixture('simple_seq_scan.json'), 'utf-8')
 
   await page.goto('/')
@@ -655,8 +769,14 @@ test('Analyze: reopened snapshot shows ranked band hint then pivot reopened thre
   await expect(reopen.locator('.react-flow__node').first()).toBeVisible({ timeout: 30_000 })
   await reopen.locator('.react-flow__node').first().click()
   await expect(reopen.getByTestId('analyze-graph-local-findings-shelf')).toBeVisible({ timeout: 15_000 })
-  await reopen.getByTestId('analyze-local-evidence-open-top-in-list').click()
-  await expect(reopen.getByTestId('analyze-ranked-handoff-hint')).toContainText(/Continues from plan — reopened/i)
+  const reopenBridge = reopen.getByTestId('analyze-local-evidence-open-top-in-list')
+  if (await reopenBridge.isVisible().catch(() => false)) {
+    await reopenBridge.click()
+    await expect(reopen.getByTestId('analyze-ranked-handoff-hint')).toContainText(/From plan — reopened/i)
+  } else {
+    await reopen.getByTestId('analyze-graph-issue-open-ranked-top').click()
+    await expect(reopen.getByTestId('analyze-ranked-handoff-hint')).toContainText(/— reopened/i)
+  }
   await reopen.close()
 })
 

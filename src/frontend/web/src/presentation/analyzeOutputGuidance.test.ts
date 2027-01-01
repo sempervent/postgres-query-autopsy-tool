@@ -4,6 +4,7 @@ import {
   analyzeFollowUpScanSignals,
   analyzeTakeawayFromResult,
   buildAnalyzeTriageBundle,
+  filterScanSignalsForActiveLocalThread,
   filterTriageEchoScanLabels,
   firstVirtualRowIndexAlignedWithAnalyzeTriage,
   suggestionAlignsWithAnalyzeTriage,
@@ -187,6 +188,27 @@ describe('analyzeFollowUpScanSignals', () => {
     })
     const sig = analyzeFollowUpScanSignals(a, 'f2', 2)
     expect(sig.map((s) => s.findingId)).toEqual(['f3', 'f1'])
+  })
+})
+
+describe('filterScanSignalsForActiveLocalThread', () => {
+  it('removes the active local finding from Then scan when chosen thread overrides strongest', () => {
+    const signals = [
+      { label: 'A', findingId: 'f2', focusNodeId: 'n2' },
+      { label: 'B', findingId: 'f3', focusNodeId: 'n3' },
+    ]
+    expect(
+      filterScanSignalsForActiveLocalThread(signals, {
+        chosenThreadOverridesStrongest: true,
+        activeLocalFindingId: 'f2',
+      }),
+    ).toEqual([{ label: 'B', findingId: 'f3', focusNodeId: 'n3' }])
+  })
+
+  it('is a no-op when no chosen override or no active id', () => {
+    const signals = [{ label: 'A', findingId: 'f2', focusNodeId: 'n2' }]
+    expect(filterScanSignalsForActiveLocalThread(signals, { chosenThreadOverridesStrongest: false, activeLocalFindingId: 'f2' })).toEqual(signals)
+    expect(filterScanSignalsForActiveLocalThread(signals, { chosenThreadOverridesStrongest: true, activeLocalFindingId: null })).toEqual(signals)
   })
 })
 

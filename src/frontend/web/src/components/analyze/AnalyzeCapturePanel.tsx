@@ -68,8 +68,8 @@ export function AnalyzeCapturePanel(props: AnalyzeCapturePanelProps) {
       <div className="pqat-eyebrow">Input</div>
       <h2>Input plan</h2>
       <p className="pqat-help-inline" data-testid="analyze-capture-guide-hint">
-        <strong>Start here:</strong> this box is your raw plan. After <b>Analyze</b>, the summary and graph interpret it—open{' '}
-        <strong>How to use Analyze</strong> anytime for a quick tour.
+        Paste your raw plan here. After <b>Analyze</b>, the summary and graph interpret it — open{' '}
+        <strong>How to use Analyze</strong> for a tour.
       </p>
       {examplePicker && !analysis ? (
         <div data-testid="analyze-example-entry">

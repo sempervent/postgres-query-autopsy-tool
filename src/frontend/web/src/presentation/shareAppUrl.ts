@@ -62,7 +62,7 @@ export function analyzeDeepLinkClipboardPayload(
 ): string {
   const lines = [absoluteUrl.trim(), `PQAT analysis: ${analysisId.trim()}`]
   const sh = options?.startHereHeadline?.trim()
-  if (sh) lines.push(`Start here: ${sh}`)
+  if (sh) lines.push(`Primary triage: ${sh}`)
   const n = nodeId?.trim()
   if (n) lines.push(`Node: ${n}`)
   return lines.join('\n')

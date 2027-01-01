@@ -1654,6 +1654,14 @@ html[data-theme='dark'] .pqat-storyLane {
   color: var(--text-h);
 }
 
+/* Phase 163 — selected-node readout: tighter briefing block */
+.pqat-operatorBriefing--compact {
+  margin-top: 4px;
+  padding: 6px 8px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
 .pqat-pairBriefingGrid {
   display: grid;
   gap: 8px;

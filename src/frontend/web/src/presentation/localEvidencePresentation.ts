@@ -26,8 +26,11 @@ export const evidenceNavCopy = {
   /** Primary graph-era CTA copy (Phase 137): reads as optional depth, not the only way to understand the issue. */
   openInRankedList: 'Open in ranked list',
   openStrongestInRankedList: 'Open strongest in ranked list',
-  fullWriteUpInRanked: 'Full write-up in Ranked',
+  fullWriteUpInRanked: 'Open write-up',
   openStrongestWriteUpInRanked: 'Open strongest write-up in Ranked',
+  /** Phase 141: graph band already offers Ranked jump for top finding — shelf uses shorter jump labels. */
+  jumpToRankedRow: 'Jump to ranked row',
+  openRankedFinding: 'Open in Ranked',
 } as const
 
 export function ariaLabelFullWriteUpInRankedList(findingTitle: string): string {

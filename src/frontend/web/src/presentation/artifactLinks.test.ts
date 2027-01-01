@@ -8,6 +8,7 @@ import {
   copyArtifactShareToast,
   formatComparePinnedSummaryLine,
   shareArtifactLinkLabel,
+  shareArtifactLinkAriaLabel,
 } from './artifactLinks'
 
 describe('artifactLinks', () => {
@@ -54,6 +55,13 @@ describe('artifactLinks', () => {
     expect(
       shareArtifactLinkLabel(true, { accessScope: 'private', sharedGroupIds: [], allowLinkAccess: false }),
     ).toBe('Copy artifact link (private)')
+  })
+
+  it('shareArtifactLinkAriaLabel disambiguates duplicate surfaces', () => {
+    expect(shareArtifactLinkAriaLabel('Copy artifact link (private)', 'summary')).toBe(
+      'Copy artifact link (private) (summary)',
+    )
+    expect(shareArtifactLinkAriaLabel('Copy share link', 'selectedNode')).toBe('Copy share link (selected node)')
   })
 
   it('formatComparePinnedSummaryLine lists active pins in stable order', () => {

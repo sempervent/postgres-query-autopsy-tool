@@ -10,7 +10,8 @@ export function planStorySectionLabels() {
     orientation: 'What this plan is doing',
     work: 'Where work piles up',
     drivers: 'What is driving cost',
-    startHere: 'Start here',
+    /** Phase 158: one word — structure carries the story, not “Start here”. */
+    startHere: 'Primary',
     flow: 'Propagation & flow',
     indexShape: 'Index / shape angle',
   } as const

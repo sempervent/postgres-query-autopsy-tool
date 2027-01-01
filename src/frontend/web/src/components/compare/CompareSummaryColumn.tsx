@@ -230,7 +230,7 @@ export function CompareSummaryColumn(props: CompareSummaryColumnProps) {
                         style={{ marginBottom: 12 }}
                         data-testid="compare-summary-takeaway"
                       >
-                        <p className="pqat-takeawayBand__eyebrow">Start here</p>
+                        <p className="pqat-takeawayBand__eyebrow">Primary</p>
                         <p className="pqat-takeawayBand__headline">{lead.headline}</p>
                         <p className="pqat-takeawayBand__support" style={{ fontSize: '0.9375rem', color: 'var(--text-h)', fontWeight: 600 }}>
                           {lead.line}
