@@ -2,6 +2,20 @@
 
 This tool works best with **JSON-format** plans that include **timing** and **buffer** evidence.
 
+## EXPLAIN without ANALYZE (shape only) vs executes the query
+
+| | `EXPLAIN (FORMAT JSON)` | `EXPLAIN (ANALYZE, …, FORMAT JSON)` |
+|---|-------------------------|-------------------------------------|
+| **Runs the query** | No — planner estimates only | **Yes** — measures actual time/rows |
+| **Timings / buffers** | Absent (`Actual*` fields missing) | Present when you include `ANALYZE` / `BUFFERS` |
+| **Risk** | Safer on production for a quick shape check | **Mutates data**, holds locks, can be slow or destructive |
+| **Autopsy quality** | Structure + estimates; weaker “where time went” | Forensic hotspots, buffer shares, row-estimate divergence |
+
+Use shape-only plans when you must not execute (permissions, unknown side effects, huge writes).
+Use **ANALYZE** on a **replica**, **rollback** transaction, or **restored snapshot** when you need
+forensic evidence. This documentation site uses **synthetic JSON fixtures** only—never paste
+production plans into public tutorials.
+
 ## Recommended forms
 
 ### Fast shape-only capture (no execution)

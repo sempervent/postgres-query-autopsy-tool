@@ -88,7 +88,7 @@ export function CompareCapturePanel(props: CompareCapturePanelProps) {
         <div className="pqat-eyebrow">Workspace</div>
         <h2 className="pqat-captureTitle">Plan inputs</h2>
         <p className="pqat-help-inline" data-testid="compare-capture-guide-hint">
-          <strong>Start here:</strong> Plan A/B are your raw captures. Everything below <b>Compare</b> is the diff readout—open{' '}
+          Plan A/B are raw captures. Everything below <b>Compare</b> is the diff readout — open{' '}
           <strong>How to use Compare</strong> when you want definitions.
         </p>
         {examplePicker ? (

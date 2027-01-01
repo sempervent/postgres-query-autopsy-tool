@@ -59,14 +59,14 @@ describe('shareAppUrl', () => {
     expect(block).toContain('Node: n2')
   })
 
-  test('analyzeDeepLinkClipboardPayload optional Start here headline after analysis id', () => {
+  test('analyzeDeepLinkClipboardPayload optional primary triage headline after analysis id', () => {
     const block = analyzeDeepLinkClipboardPayload('https://pqat.test/?analysis=a1', 'a1', null, {
       startHereHeadline: 'Heavy seq scan',
     })
     expect(block.split('\n')).toEqual([
       'https://pqat.test/?analysis=a1',
       'PQAT analysis: a1',
-      'Start here: Heavy seq scan',
+      'Primary triage: Heavy seq scan',
     ])
   })
 })

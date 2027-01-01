@@ -3358,3 +3358,255 @@ Verified (agent run, 2026-04-04):
 - **`mkdocs build --strict`** — **OK**.
 - **Backend:** unchanged.
 
+## Phase 156 — round-trip navigation across graph / text tree + layout resilience (2026-04-14)
+
+**Live thread return (non-canvas parity)**
+
+- **`shouldShowAnalyzeLiveThreadReturn`** — **`src/frontend/web/src/presentation/analyzeLiveThreadReturnPresentation.ts`** — true when **`selectedNodeId`** and **`userGraphInvestigationActive`** (intentional investigation: graph, text tree, search, deep link — not idle default root). **`AnalyzePage`** wires Ranked/selected **`onReturnTo*`** from this predicate instead of **`planInvestigationViaCanvas`**.
+
+**`?node=` sync race (text tree / in-app selection)**
+
+- **`lastSeenUrlNodeParamRef`** — **`AnalyzePage`** — **`?node=`** adoption runs only when the param **changes** vs the last value the page honored, so a one-frame stale bar query string no longer forces **`planInvestigationViaCanvas`** after text-tree selection.
+
+**Reveal + go (hardening)**
+
+- **`analyzeWorkspaceReveal.ts`** — **`revealWorkspaceAndSelectedForDetail`**, **`afterAnalyzeWorkspaceColumnReveal`**.
+- **`scrollAnalyzeSelectedNodeDetailIntoViewWithRetry`** — **`analyzeSelectedNodeNav.ts`**.
+
+**CSS:** **`workstation.css`** — container queries on Ranked root + **`.pqat-selectedNodePanel`** for narrow inline-size stacking of **Live thread** controls.
+
+**Tests:** **`analyzeLiveThreadReturnPresentation.test.ts`**, **`analyzeWorkspaceReveal.test.ts`**, **`analyzeSelectedNodeNav.test.ts`**, **`AnalyzePage.interaction.test.tsx`**, **`e2e/persisted-flows.spec.ts`**. **`AnalyzePlanTextTree`** — **`data-testid="analyze-plan-text-tree"`**.
+
+**Docs:** **`docs/analyze-workflow.md`**, **`docs/architecture.md`**, **`docs/contributing.md`**, this log.
+
+**Verified (agent run, 2026-04-14)**
+
+- **`./scripts/verify-frontend-docker.sh`** — **OK** (**414** Vitest tests, **`npm run build`**).
+- **`./scripts/e2e-playwright-docker.sh`** — **OK** (**71** passed, **`e2e-smoke`**).
+- **`./scripts/e2e-playwright-docker.sh --visual`** — **OK** (**6** passed, **`e2e-visual`**; **`analyze-ranked-continuation-contract-e2e-visual-linux.png`** updated for container-query Ranked head layout).
+- **`mkdocs build --strict`** — **OK** (`python:3.12-slim-bookworm` + **`requirements-docs.txt`**).
+- **Backend:** unchanged.
+
+## Phase 157 — investigation surface roles + lower cognitive load (2026-04-14)
+
+**Ranked**
+
+- **`analyzeRankedSurfacePresentation.ts`** — **`rankedFindingsPanelH2Text`**, **`rankedFindingsPanelHeadingMode`**; panel **`data-pqat-ranked-heading-mode`**. Pivot/thread + arrival copy tightened in **`analyzeRankedContinuityCopy.ts`**; **`pqat-rankedThreadHint--graphIssueThread`** in **`workstation.css`**.
+
+**Graph issue band · Selected node · Summary**
+
+- **`AnalyzeGraphIssueSummary`** — active investigation eyebrow **`Live thread`**, **`Next for this thread`**, **`data-pqat-graph-issue-band-eyebrow`**.
+- **`AnalyzeSelectedNodePanel`** — graph-primary **`Supporting detail`**, **`Operator readout`**, **`data-pqat-selected-surface-role`**.
+- **`AnalyzeSummaryCard`** — demoted orientation line (global / live thread / Ranked).
+- **`AnalyzeFindingsPanel`** — demoted Ranked wayfind line.
+
+**Tests / E2E:** Vitest updates across **`analyzeRankedContinuityCopy`**, **`AnalyzeFindingsPanel.virtual`**, **`AnalyzePage.interaction`**, **`e2e/persisted-flows.spec.ts`**.
+
+**Docs:** **`docs/analyze-workflow.md`**, **`docs/architecture.md`**, **`docs/contributing.md`**, this log.
+
+**Verified (agent run, 2026-04-14)**
+
+- **`./scripts/verify-frontend-docker.sh`** — **OK** (**417** Vitest tests, **`npm run build`**).
+- **`./scripts/e2e-playwright-docker.sh`** — **OK** (**71** passed, **`e2e-smoke`**).
+- **`./scripts/e2e-playwright-docker.sh --visual`** — **OK** (**6** passed, **`e2e-visual`**).
+- **`mkdocs build --strict`** — **OK**.
+- **Backend:** unchanged.
+
+## Phase 158 — lower-word Analyze UI (2026-04-14)
+
+**Copy / presentation**
+
+- **`storyPresentation`** — plan briefing lane eyebrow **`Primary`** (was **Start here**).
+- **`AnalyzeSummaryCard`** — triage **`Primary`**; **`Also`** scan label; demoted orient **`Global triage · graph · Ranked`**; toolbar **`Triage`**; shorter plan briefing hints.
+- **`analyzeRankedContinuityCopy`** — **`From plan`**, shorter pivot strings, shorter arrival lines.
+- **`AnalyzeFindingsPanel`** — removed redundant **`Ranked`** eyebrow; shorter intros + demoted wayfind; **`Open write-up`**.
+- **`AnalyzeGraphIssueSummary`** — **`Issue`** / **`Live thread`**; inspect **`Next`** / **`Inspect`**; **`Open write-up`** / **`Metrics`** CTAs.
+- **`AnalyzeSelectedNodePanel`** — **`Detail`** / **`Readout`**; **`Matches primary`** cues.
+- **`AnalyzePlanGuideRail`** — **`Summary thread`**, **`Primary finding in list`**, **`Triage target in plan`**, shorter echo lines.
+- **`AnalyzeOptimizationSuggestionsPanel`** — **`Matches primary triage`**.
+- **`AnalyzeCapturePanel`**, **`CompareCapturePanel`**, **`comparePresentation`** — removed redundant **Start here** openers.
+- **`shareAppUrl`** / **`analyzeExportTriage`** — **`Primary triage`** in clipboard + export headings.
+
+**Tests / E2E:** Vitest + **`persisted-flows`** updated for continuity + graph labels.
+
+**Docs:** **`docs/analyze-workflow.md`**, **`docs/contributing.md`**, this log.
+
+**Verified (agent run, 2026-04-14)**
+
+- **`./scripts/verify-frontend-docker.sh`** — **OK** (**417** Vitest tests, **`npm run build`**).
+- **`./scripts/e2e-playwright-docker.sh`** — **OK** (**71** passed, **`e2e-smoke`**).
+- **`./scripts/e2e-playwright-docker.sh --visual`** — **OK** (**6** passed, **`e2e-visual`**; PNGs updated for **Primary** / **Also** / Ranked continuity copy).
+- **`mkdocs build --strict`** — **OK**.
+- **Backend:** unchanged.
+
+## Phase 159 — fewer simultaneous loud surfaces + graph-led thread focus (2026-04-14)
+
+**Layout / staging**
+
+- **`AnalyzePage`** — **`data-pqat-analyze-investigation-stage`** **`browse` | `thread`**; lower band **`pqat-analyzeLowerBand` / `pqat-analyzeLowerBand--threadFocus`**; **`data-pqat-lower-band-col`** / **`data-pqat-lower-band-quiet`** on suggestions + selected-node columns under thread focus.
+
+**Plan guide**
+
+- **`AnalyzePlanGuideRail`** — **`foldTriageEcho`**: triage echo body in **closed** **`<details>`** when thread active (**`data-testid="analyze-rail-triage-echo-fold-active"`**); **`data-pqat-plan-guide-stage`** **`echoFolded`**.
+
+**Workspace + panels**
+
+- **`AnalyzePlanWorkspacePanel`** — **`pqat-planWorkspace--threadStage`** with graph-selected quiet investigation.
+- **`AnalyzeGraphIssueSummary`** — **`pqat-graphIssueSummary--investigation`** (stronger band treatment).
+- **`AnalyzeSummaryCard`** — **`data-pqat-summary-investigation-stage`**; **`pqat-planBriefingCallout--threadStage`** for calmer briefing chrome.
+- **`AnalyzeFindingsPanel`**, **`AnalyzeOptimizationSuggestionsPanel`**, **`AnalyzeSelectedNodePanel`** — **`--stageQuiet`** + **`data-pqat-ranked-stage` / `data-pqat-suggestions-stage` / `data-pqat-selected-node-stage`**.
+
+**CSS**
+
+- **`workstation.css`** — thread-stage spacing, graph band emphasis, quiet columns, summary briefing hint suppression under thread stage.
+
+**Tests**
+
+- **`AnalyzePlanGuideRail.threadFocus.test.tsx`** — folded triage echo in active thread state.
+
+**Docs:** **`docs/analyze-workflow.md`**, **`docs/architecture.md`**, **`docs/contributing.md`**, this log.
+
+**Verified (agent run, 2026-04-14)**
+
+- **`./scripts/verify-frontend-docker.sh`** — **OK** (**82** test files, **418** Vitest tests, **`npm run build`**).
+- **`./scripts/e2e-playwright-docker.sh`** — **OK** (**71** passed, **`e2e-smoke`**).
+- **`./scripts/e2e-playwright-docker.sh --visual`** — **OK** (**6** passed, **`e2e-visual`**; **`analyze-ranked-continuation-contract-e2e-visual-linux.png`** updated for thread-stage layout).
+- **`mkdocs build --strict`** — **OK**.
+- **Backend:** unchanged.
+
+## Phase 160 — ruthless Analyze copy reduction (2026-04-17)
+
+**Removed / compressed**
+
+- **`AnalyzePlanWorkspacePanel`** — dropped graph/text helper paragraph; shorter customize + recovery copy; **Layout** fold; **Filter…** placeholders; compact legend + match list header.
+- **`AnalyzePlanGuideRail`** — **`Not raw EXPLAIN.`**; shorter triage echo heads; **Readout** digest fold; **Briefing** list footer.
+- **`AnalyzeGraphIssueSummary`** — **Why:** / **More** folds; shorter empty/neutral/chosen cues.
+- **`AnalyzeLocalFindingsShelf`** / **`AnalyzeLocalFindingsBridge`** — no **(optional)** in shelf fold; compressed bridge + truncation lines.
+- **`AnalyzeFindingsPanel`** — **Evidence**; **`ruleId · category`** row; **Rule letters**; shorter intros/wayfind/search placeholder.
+- **`AnalyzeOptimizationSuggestionsPanel`** — **Lead experiment**, **Matches primary**, **Next** / **Why** / **Bottleneck** labels; shorter intro + empty state.
+- **`AnalyzeSelectedNodePanel`** — **Interpretation** / **Briefing**; **Next step** / **Index**; **Matches primary**.
+- **`AnalyzeSummaryCard`** — shorter disclosure titles + share line.
+- **`localEvidencePresentation`** — **`Open in Ranked`**.
+
+**Tests:** Vitest updates (**`AnalyzeLocalFindingsBridge`**, **`AnalyzeLocalFindingsShelf`**, **`AnalyzeOptimizationSuggestionsPanel`**, **`AnalyzeGraphIssueSummary`**, **`AnalyzePage.interaction`**, **`localEvidencePresentation`**).
+
+**Docs:** **`docs/analyze-workflow.md`**, **`docs/architecture.md`**, **`docs/contributing.md`**, this log.
+
+**Verified (agent run, 2026-04-17)**
+
+- **`./scripts/verify-frontend-docker.sh`** — **OK** (**82** test files, **418** Vitest tests, **`npm run build`**).
+- **`./scripts/e2e-playwright-docker.sh`** — **OK** (**71** passed, **`e2e-smoke`**).
+- **`./scripts/e2e-playwright-docker.sh --visual`** — **OK** (**6** passed, **`e2e-visual`**; Analyze workspace/findings/continuation PNGs updated for Phase **160** copy).
+- **`mkdocs build --strict`** — **OK**.
+- **Backend:** unchanged.
+
+## Phase 161 — Analyze surface compression + evidence-first folds (2026-04-17)
+
+**Structural**
+
+- **`AnalyzeFindingsPanel`** — per-row **Write-up** **`<details>`** (default closed) bundles summary + explanation + suggestion; **`data-testid="analyze-ranked-finding-writeup"`**; virtual **`estimateSize`** **132**.
+- **`AnalyzeGraphIssueSummary`** — investigation path: **Issue detail** fold contains why, secondary cue, inspect support (default closed).
+- **`AnalyzeOptimizationSuggestionsPanel`** — action row before context; **Context** **`<details>`** when not expanded (**`analyze-suggestion-context-fold`**); **Full evidence** / **Less**; **`SUGGESTION_LIST_CARD_ESTIMATE_PX`** **240**.
+- **`AnalyzeSelectedNodePanel`** — standalone **Briefing** + **Interpretation** + **Bottleneck** + **Related** suggestion + **Index** as default-closed **`<details>`** where applicable.
+- **`workstation.css`** — fold summary styling for Ranked write-up + suggestion Context.
+
+**Tests:** **`AnalyzeFindingsPanel.virtual.test.tsx`** (closed write-up); **`AnalyzeOptimizationSuggestionsPanel.test.tsx`** (Context fold); **`e2e-visual`** PNG update (**`analyze-happy-findings`**).
+
+**Docs:** **`docs/analyze-workflow.md`**, **`docs/architecture.md`**, **`docs/contributing.md`**, this log.
+
+**Verified (agent run, 2026-04-17)**
+
+- **`./scripts/verify-frontend-docker.sh`** — **OK** (**82** test files, **420** Vitest tests, **`npm run build`**).
+- **`./scripts/e2e-playwright-docker.sh`** — **OK** (**71** passed, **`e2e-smoke`**).
+- **`./scripts/e2e-playwright-docker.sh --visual`** — **OK** (**6** passed; **`analyze-happy-findings-e2e-visual-linux.png`** updated).
+- **`mkdocs build --strict`** — **OK**.
+- **Backend:** unchanged.
+
+## Phase 162 — Analyze progressive depth + lower panel weight (2026-04-14)
+
+**Structural**
+
+- **`AnalyzePage`** — **`pqat-analyzeLowerBand--progressiveDepth`**, **`data-pqat-lower-band-depth="progressive"`**, tighter grid gap.
+- **`AnalyzeFindingsPanel`**, **`AnalyzeOptimizationSuggestionsPanel`**, **`AnalyzeSelectedNodePanel`** — **`pqat-panel--lowerDepth`**, **`data-pqat-panel-depth="lower"`**; Ranked rows **`pqat-rankedFindingRow`**; graph-primary readout **`pqat-readoutShell--lowerDepth`**.
+- **`workstation.css`** — lower-depth panel tokens; Ranked row list density; thread-stage graph stack + softer workspace local-evidence shelf.
+
+**Tests:** **`AnalyzeFindingsPanel.virtual.test.tsx`**, **`AnalyzeOptimizationSuggestionsPanel.test.tsx`**, **`AnalyzeSelectedNodePanel.return.test.tsx`**, **`AnalyzePage.interaction.test.tsx`**.
+
+**Docs:** **`docs/analyze-workflow.md`**, **`docs/architecture.md`**, **`docs/contributing.md`**, this log.
+
+**Verified (agent run, 2026-04-14)**
+
+- **`./scripts/verify-frontend-docker.sh`** — **OK** (**82** test files, **423** Vitest tests, **`npm run build`**).
+- **`./scripts/e2e-playwright-docker.sh`** — **OK** (**71** passed, **`e2e-smoke`**).
+- **`./scripts/e2e-playwright-docker.sh --visual`** — **OK** (**6** passed, **`e2e-visual`**); baselines updated under **`src/frontend/web/e2e/visual/canonical.spec.ts-snapshots/`** (**`analyze-happy-findings-*`**, **`analyze-ranked-continuation-contract-*`** — Phase **162** panel density).
+- **`make docs-build`** (`mkdocs build --strict`) — **OK**.
+- **Backend:** unchanged.
+
+## Phase 163 — Analyze inner compression (Ranked / Suggestions / Selected node) (2026-04-14)
+
+**Structural**
+
+- **`AnalyzeFindingsPanel`** — **`pqat-rankedFindingRow__anchorLine`**, **`__titleLine`**, **`__rule`**; confidence as uppercase text (not chip); list gap **`pqat-rankedFindingList`**; virtual **`estimateSize`** **110**.
+- **`AnalyzeOptimizationSuggestionsPanel`** — **`pqat-suggestionCardBody`**, **`pqat-guidedSuggestion--compact`**, **`pqat-signalLine--suggestionDense`**; removed duplicate category chip; **`SUGGESTION_LIST_CARD_ESTIMATE_PX`** **200** (**`optimizationSuggestionsPresentation.ts`**).
+- **`AnalyzeSelectedNodePanel`** — **`pqat-summaryContinuityCue--compact`**, **`pqat-selectedNodeFold`**, **`pqat-selectedNodeInset`**, **`pqat-selectedNodeIndexList__*`**, **`pqat-selectedNodeRelatedOpt__*`**; **`pqat-operatorBriefing--compact`** in **`workstation-patterns.css`**.
+- **`workstation.css`** — Phase **163** block (Ranked / suggestion / selected inner tokens).
+
+**Tests:** **`AnalyzeFindingsPanel.virtual.test.tsx`**, **`AnalyzeOptimizationSuggestionsPanel.test.tsx`** (chip budget + **`pqat-suggestionCardBody`**).
+
+**Docs:** **`docs/analyze-workflow.md`**, **`docs/architecture.md`**, **`docs/contributing.md`**, this log.
+
+**Verified (agent run, 2026-04-14)**
+
+- **`./scripts/verify-frontend-docker.sh`** — **OK** (**82** test files, **425** Vitest tests, **`npm run build`**).
+- **`./scripts/e2e-playwright-docker.sh`** — **OK** (**71** passed, **`e2e-smoke`**; one prior run hit a flaky E2E seed path — re-run **OK**).
+- **`docker compose … playwright`** with **`--project=e2e-visual --update-snapshots`** + **`./scripts/e2e-playwright-docker.sh --visual`** — **OK** (**6** passed; **`analyze-happy-findings-*`** refreshed for denser Ranked rows).
+- **`make docs-build`** — **OK**.
+- **Backend:** unchanged.
+
+## Phase 164 — Compact expanded Analyze evidence (2026-04-14)
+
+**Structural**
+
+- **`AnalyzeFindingsPanel`** — open **Write-up** uses **`pqat-rankedFindingWriteup__lead`**, **`__explanation`**, **`__suggestion*`**; virtual **`estimateSize`** **106**.
+- **`AnalyzeOptimizationSuggestionsPanel`** — **`pqat-suggestionFullEvidence`** + **`data-testid="analyze-suggestion-full-evidence"`**; **`SUGGESTION_LIST_CARD_ESTIMATE_PX`** **192** (**`optimizationSuggestionsPresentation.ts`**).
+- **`AnalyzeSelectedNodeHeavySections`** — **`pqat-selectedNodeHeavyFold`**, **`pqat-selectedNodeHeavyMonoList`**, **`pqat-selectedNodeHeavyWorkers*`**, **`pqat-selectedNodeHeavyPre`**.
+- **`AnalyzePlanGuideRail`** + **`analyzePanelChrome.ts`** — **`pqat-planGuideRail`** on rail root; **`pqat-railFoldBody`**, **`pqat-railPlanNarrativeOpen`**, **`pqat-planGuideSourceQuery`**, selection interpretation classes; fewer inline margin stacks on open folds.
+- **`workstation.css`** — Phase **164** block (Ranked write-up, suggestion full evidence, selected heavy, rail fold utilities, readout **Technical id** compaction).
+
+**Tests:** **`AnalyzeFindingsPanel.virtual.test.tsx`**, **`AnalyzeOptimizationSuggestionsPanel.test.tsx`**, **`AnalyzeSelectedNodeHeavySections.test.tsx`**, **`optimizationSuggestionsPresentation.test.ts`**.
+
+**Docs:** **`docs/analyze-workflow.md`**, **`docs/architecture.md`**, **`docs/contributing.md`**, this log.
+
+**Verified (agent run, 2026-04-14)**
+
+- **`./scripts/verify-frontend-docker.sh`** — **OK** (fixtures check, **429** Vitest tests, **`npm run build`** — CI **`frontend`** parity).
+- **`cd src/frontend/web && npm test`** — **OK** (**83** test files, **429** Vitest tests).
+- **`cd src/frontend/web && npm run build`** — **OK**.
+- **`make e2e-playwright-docker`** — **OK** (**71** passed, **`e2e-smoke`**).
+- **`make e2e-playwright-docker-visual`** — **OK** (**6** passed, **`e2e-visual`**); baselines refreshed (**`analyze-happy-*`**, **`analyze-ranked-continuation-contract-*`**, **`compare-happy-*`** PNGs under **`src/frontend/web/e2e/visual/canonical.spec.ts-snapshots/`**).
+- **`make docs-build`** (`mkdocs build --strict`) — **OK**.
+- **Backend:** unchanged.
+
+## Phase 165 — Staged active investigation (thread flow, fewer parallel surfaces) (2026-04-14)
+
+**Structural**
+
+- **`AnalyzePage`** — **`data-pqat-lower-band-stage`** **`thread`** | **`browse`**; lower-band reading order in thread: **selected node → findings → suggestions**; **`data-pqat-lower-band-primary-next`** / **`data-pqat-lower-band-quiet`** (findings + suggestions).
+- **`AnalyzeSelectedNodePanel`** — **`threadStagePrimaryNext`** → **`pqat-selectedNodePanel--threadPrimaryNext`**.
+- **`AnalyzeOptimizationSuggestionsPanel`** — when **`compactBandIntro`**, experiments list in default-closed **`details`** (**`analyze-suggestions-thread-defer`**); suppress triage **Matches primary** chip on cards.
+- **`AnalyzeFindingsPanel`** — **`data-pqat-ranked-thread-staged`**; hides **Rule letters** + virtual footer hint when thread-staged depth layout.
+- **`AnalyzePlanGuideRail`** — **`railThreadStage`** → **`data-pqat-rail-thread-stage`**.
+- **`SkipToRankedFindingsLink`** — **`data-pqat-skip-ranked-thread-staged`** when graph thread active.
+- **`workstation.css`** — Phase **165** (lower-band stage, rail thread stage, suggestions defer, selected primary-next).
+
+**Tests:** **`AnalyzeOptimizationSuggestionsPanel.test.tsx`**, **`AnalyzePlanGuideRail.threadFocus.test.tsx`**.
+
+**Docs:** **`docs/analyze-workflow.md`**, **`docs/architecture.md`**, **`docs/contributing.md`**, this log.
+
+**Verified (agent run, 2026-04-14)**
+
+- **`cd src/frontend/web && npm test`** — **OK** (**83** test files, **431** Vitest tests).
+- **`cd src/frontend/web && npm run build`** — **OK**.
+- **`./scripts/verify-frontend-docker.sh`** — **OK** when run in CI-parity Docker Node **20** environment.
+- **Backend:** unchanged.
+

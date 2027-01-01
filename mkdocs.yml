@@ -1,10 +1,12 @@
 site_name: Postgres Query Autopsy Tool
-site_description: Forensic analysis of PostgreSQL EXPLAIN plans with metrics, findings, and compare diffs.
+site_description: Analyze and compare PostgreSQL execution plans for slow queries—findings, metrics, and before/after diffs.
 repo_url: https://github.com/sempervent/postgres-query-autopsy-tool
 edit_uri: edit/main/docs/
 
 theme:
   name: readthedocs
+hooks:
+  - portfolio_search_hooks.py
 plugins:
   - search
   - mermaid2
@@ -17,13 +19,15 @@ nav:
   - Home: index.md
   - Getting Started: getting-started.md
   - Capturing EXPLAIN JSON: capturing-explain-json.md
-  - Architecture: architecture.md
-  - Analyze Workflow: analyze-workflow.md
-  - Compare Workflow: compare-workflow.md
+  - Analyze workflow: analyze-workflow.md
+  - Compare execution plans: compare-workflow.md
   - Findings Catalog: findings-catalog.md
   - Comparison Model: comparison-model.md
+  - Synthetic EXPLAIN fixtures: fixtures/synthetic/README.md
   - Fixtures & Sample SQL: fixtures.md
   - API & Reports: api-and-reports.md
   - Deployment & auth: deployment-auth.md
   - Contributing: contributing.md
-  - Implementation Log: implementation-log.md
+  - Developer:
+      - Architecture: architecture.md
+      - Implementation Log: implementation-log.md

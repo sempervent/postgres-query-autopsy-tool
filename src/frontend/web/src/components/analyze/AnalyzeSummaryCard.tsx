@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { AppConfig, PlanAnalysisResult } from '../../api/types'
 import { getAnalysis } from '../../api/client'
 import { ArtifactSharingPanel } from '../ArtifactSharingPanel'
@@ -11,7 +11,9 @@ import {
   copyArtifactShareToast,
 } from '../../presentation/artifactLinks'
 import { analyzeDeepLinkClipboardPayload, appUrlForPath } from '../../presentation/shareAppUrl'
-import type { AnalyzeTriageBundle } from '../../presentation/analyzeOutputGuidance'
+import { filterScanSignalsForActiveLocalThread, type AnalyzeTriageBundle } from '../../presentation/analyzeOutputGuidance'
+import { shouldSuppressSelectedNodeTriageContinuityCue } from '../../presentation/analyzeActiveLocalThread'
+import { scrollIntoViewOptionsForUser } from '../../presentation/motionPreferences'
 import {
   planInspectFirstSteps,
   planStoryDeckTitle,
@@ -20,6 +22,7 @@ import {
 } from '../../presentation/storyPresentation'
 import { normalizeStoryPropagationBeat } from '../../presentation/planReferencePresentation'
 import type { useCopyFeedback } from '../../presentation/useCopyFeedback'
+import { ANALYZE_SUMMARY_TAKEAWAY_FOLD_BODY_ID } from '../../presentation/analyzeWayfindingAnchors'
 
 export type AnalyzeSummaryCardProps = {
   analysis: PlanAnalysisResult
@@ -30,10 +33,23 @@ export type AnalyzeSummaryCardProps = {
   appConfig: AppConfig | null
   sendExplainMetadata: boolean
   selectedNodeId: string | null
+  /** Phase 140: full quiet chrome only after intentional graph/plan focus, not default root selection. */
+  investigationChromeQuiet?: boolean
+  /** Phase 148: canvas graph local thread — fold / filter summary deck when it would compete with global triage. */
+  chosenThreadOverridesStrongest?: boolean
+  activeLocalFindingId?: string | null
+  triagePrimaryFindingId?: string | null
   locationPathname: string
   copyShareLink: ReturnType<typeof useCopyFeedback>
   setAnalysis: (a: PlanAnalysisResult) => void
   jumpToNodeId?: (id: string) => void
+  /** Phase 150: demoted global-vs-local — scroll/focus the live plan issue band under the graph. */
+  onJumpToPlanIssueBand?: () => void
+  /** Phase 151: demoted state — jump to Ranked for the active local thread (unified with lower-band control). */
+  onJumpRankedDeepEvidence?: () => void
+  /** Phase 151: layout — when false with demoted conflict, offer to reveal plan workspace. */
+  workspacePanelVisible?: boolean
+  onRevealWorkspace?: () => void
 }
 
 export function AnalyzeSummaryCard(props: AnalyzeSummaryCardProps) {
@@ -44,12 +60,39 @@ export function AnalyzeSummaryCard(props: AnalyzeSummaryCardProps) {
     appConfig,
     sendExplainMetadata,
     selectedNodeId,
+    investigationChromeQuiet = false,
+    chosenThreadOverridesStrongest = false,
+    activeLocalFindingId = null,
+    triagePrimaryFindingId = null,
     locationPathname,
     copyShareLink,
     setAnalysis,
     jumpToNodeId,
+    onJumpToPlanIssueBand,
+    onJumpRankedDeepEvidence,
+    workspacePanelVisible = true,
+    onRevealWorkspace,
   } = props
   const [sharingReloadError, setSharingReloadError] = useState<string | null>(null)
+  const [demotedTakeawayOpen, setDemotedTakeawayOpen] = useState(false)
+  const takeawayFoldRef = useRef<HTMLDetailsElement | null>(null)
+
+  const openGlobalStartFold = () => {
+    setDemotedTakeawayOpen(true)
+    const d = takeawayFoldRef.current
+    if (!d) return
+    d.scrollIntoView(scrollIntoViewOptionsForUser({ block: 'nearest', inline: 'nearest' }))
+    window.requestAnimationFrame(() => {
+      const body = document.getElementById(ANALYZE_SUMMARY_TAKEAWAY_FOLD_BODY_ID)
+      const firstFocusable = body?.querySelector<HTMLElement>('button, a[href], [tabindex]:not([tabindex="-1"])')
+      if (firstFocusable) {
+        firstFocusable.focus()
+        return
+      }
+      const s = d.querySelector('summary')
+      if (s instanceof HTMLElement) s.focus()
+    })
+  }
 
   const shareLinkUi = {
     label: shareArtifactLinkLabel(appConfig?.authEnabled ?? false, analysis?.artifactAccess),
@@ -58,10 +101,29 @@ export function AnalyzeSummaryCard(props: AnalyzeSummaryCardProps) {
 
   const { takeaway, scanSignals } = triageBundle
 
+  const localVsGlobalFindingConflict = shouldSuppressSelectedNodeTriageContinuityCue({
+    chosenThreadOverridesStrongest,
+    activeLocalFindingId,
+    triagePrimaryFindingId,
+  })
+  const demoteTriageHero = investigationChromeQuiet || localVsGlobalFindingConflict
+  const quieterPlanBriefingHint = investigationChromeQuiet || localVsGlobalFindingConflict
+
+  const scanSignalsForDeck = useMemo(
+    () =>
+      filterScanSignalsForActiveLocalThread(scanSignals, {
+        chosenThreadOverridesStrongest,
+        activeLocalFindingId,
+      }),
+    [scanSignals, chosenThreadOverridesStrongest, activeLocalFindingId],
+  )
+
   return (
     <div
-      className={`pqat-summaryDeck pqat-workspaceReveal${stickyTriageNarrow ? ' pqat-summaryDeck--stickyNarrow' : ''}`}
+      className={`pqat-summaryDeck pqat-workspaceReveal${stickyTriageNarrow ? ' pqat-summaryDeck--stickyNarrow' : ''}${investigationChromeQuiet ? ' pqat-summaryDeck--graphSelected' : ''}`}
       aria-label="Analysis summary"
+      data-pqat-summary-graph-selected={investigationChromeQuiet ? '1' : undefined}
+      data-pqat-summary-investigation-stage={investigationChromeQuiet ? 'thread' : 'browse'}
     >
       {/*
         Visual regression (e2e-visual): contract is metrics + plan briefing only — excludes share row, ArtifactSharingPanel,
@@ -74,35 +136,172 @@ export function AnalyzeSummaryCard(props: AnalyzeSummaryCardProps) {
         </h3>
         <div className="pqat-triageDeck" data-testid="analyze-triage-deck">
           {takeaway ? (
-            <div
-              className="pqat-takeawayBand pqat-takeawayBand--hero pqat-takeawayBand--primary"
-              data-testid="analyze-summary-takeaway"
-              aria-label="What to look at first"
-            >
-              <p className="pqat-takeawayBand__eyebrow">Start here</p>
-              <p className="pqat-takeawayBand__headline">{takeaway.headline}</p>
-              <p className="pqat-takeawayBand__support">{takeaway.supportingLine}</p>
-              {takeaway.focusNodeId && jumpToNodeId ? (
-                <button
-                  type="button"
-                  className="pqat-btn pqat-btn--sm pqat-btn--primary"
-                  style={{ marginTop: 10 }}
-                  onClick={() => jumpToNodeId(takeaway.focusNodeId!)}
-                >
-                  Open in plan
-                </button>
-              ) : null}
-            </div>
+            demoteTriageHero ? (
+              <>
+                {/*
+                  Phase 153: demoted conflict — `<summary>` is disclosure text only; quick actions sit in a sibling toolbar
+                  (valid HTML, no nested interactive content, no propagation hacks).
+                */}
+                {localVsGlobalFindingConflict ? (
+                  <div className="pqat-summaryTakeawayDemotedShell" data-testid="analyze-summary-demoted-shell">
+                    <details
+                      ref={takeawayFoldRef}
+                      className="pqat-details pqat-details--muted pqat-summaryTakeawayFold"
+                      data-testid="analyze-summary-takeaway"
+                      data-pqat-summary-triage-demoted="1"
+                      open={demotedTakeawayOpen}
+                      onToggle={(e) => setDemotedTakeawayOpen(e.currentTarget.open)}
+                    >
+                      <summary
+                        className="pqat-summaryTakeawayFold__summary pqat-summaryTakeawayFold__summary--demotedDisclosureOnly"
+                        aria-expanded={demotedTakeawayOpen}
+                        aria-controls={ANALYZE_SUMMARY_TAKEAWAY_FOLD_BODY_ID}
+                      >
+                        Plan triage · {takeaway.headline}
+                      </summary>
+                      <div
+                        id={ANALYZE_SUMMARY_TAKEAWAY_FOLD_BODY_ID}
+                        className="pqat-takeawayBand pqat-takeawayBand--hero pqat-takeawayBand--primary"
+                        aria-label="What to look at first"
+                      >
+                        <p className="pqat-takeawayBand__eyebrow">Primary</p>
+                        <p className="pqat-takeawayBand__headline">{takeaway.headline}</p>
+                        <p className="pqat-takeawayBand__support">{takeaway.supportingLine}</p>
+                        {takeaway.focusNodeId && jumpToNodeId ? (
+                          <button
+                            type="button"
+                            className="pqat-btn pqat-btn--sm pqat-btn--primary"
+                            style={{ marginTop: 10 }}
+                            onClick={() => jumpToNodeId(takeaway.focusNodeId!)}
+                          >
+                            Open in plan
+                          </button>
+                        ) : null}
+                      </div>
+                      <p className="pqat-hint pqat-hint--tight pqat-summaryDemotedOrient" data-testid="analyze-summary-demoted-orient">
+                        <strong>Global triage</strong> · fold · <strong>graph</strong> · <strong>Ranked</strong>
+                      </p>
+                    </details>
+                    <div
+                      role="toolbar"
+                      aria-label="Quick moves: live thread, Ranked, primary triage"
+                      className="pqat-summaryDemotedQuick pqat-summaryDemotedQuick--outsideDetails pqat-summaryDemotedToolbar"
+                      data-testid="analyze-summary-demoted-quick"
+                    >
+                      {onJumpToPlanIssueBand ? (
+                        <button
+                          type="button"
+                          className="pqat-btn pqat-btn--sm pqat-btn--ghost"
+                          data-testid="analyze-summary-jump-plan-band"
+                          aria-label="Go to live plan thread"
+                          onClick={() => onJumpToPlanIssueBand()}
+                        >
+                          Live thread
+                        </button>
+                      ) : null}
+                      {onJumpRankedDeepEvidence ? (
+                        <button
+                          type="button"
+                          className="pqat-btn pqat-btn--sm pqat-btn--ghost"
+                          data-testid="analyze-summary-jump-ranked"
+                          aria-label="Open Ranked write-up for active thread"
+                          onClick={() => onJumpRankedDeepEvidence()}
+                        >
+                          Ranked
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="pqat-btn pqat-btn--sm pqat-btn--ghost"
+                        data-testid="analyze-summary-open-global-start"
+                        aria-label="Open primary triage fold"
+                        onClick={() => openGlobalStartFold()}
+                      >
+                        Triage
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <details
+                    ref={takeawayFoldRef}
+                    className="pqat-details pqat-details--muted pqat-summaryTakeawayFold"
+                    data-testid="analyze-summary-takeaway"
+                    open={demotedTakeawayOpen}
+                    onToggle={(e) => setDemotedTakeawayOpen(e.currentTarget.open)}
+                  >
+                    <summary
+                      className="pqat-summaryTakeawayFold__summary"
+                      aria-expanded={demotedTakeawayOpen}
+                      aria-controls={ANALYZE_SUMMARY_TAKEAWAY_FOLD_BODY_ID}
+                    >
+                      Plan triage · {takeaway.headline}
+                    </summary>
+                    <div
+                      id={ANALYZE_SUMMARY_TAKEAWAY_FOLD_BODY_ID}
+                      className="pqat-takeawayBand pqat-takeawayBand--hero pqat-takeawayBand--primary"
+                      aria-label="What to look at first"
+                    >
+                      <p className="pqat-takeawayBand__eyebrow">Primary</p>
+                      <p className="pqat-takeawayBand__headline">{takeaway.headline}</p>
+                      <p className="pqat-takeawayBand__support">{takeaway.supportingLine}</p>
+                      {takeaway.focusNodeId && jumpToNodeId ? (
+                        <button
+                          type="button"
+                          className="pqat-btn pqat-btn--sm pqat-btn--primary"
+                          style={{ marginTop: 10 }}
+                          onClick={() => jumpToNodeId(takeaway.focusNodeId!)}
+                        >
+                          Open in plan
+                        </button>
+                      ) : null}
+                    </div>
+                  </details>
+                )}
+                {localVsGlobalFindingConflict && !workspacePanelVisible && onRevealWorkspace ? (
+                  <div
+                    className="pqat-hiddenRegionRecovery pqat-hiddenRegionRecovery--tightTop"
+                    data-testid="analyze-summary-hidden-workspace-cue"
+                  >
+                    <p className="pqat-hint pqat-hint--tight">
+                      Workspace hidden — <strong>Show workspace</strong> for the issue band.
+                    </p>
+                    <button type="button" className="pqat-btn pqat-btn--sm pqat-btn--ghost" onClick={() => onRevealWorkspace()}>
+                      Show workspace
+                    </button>
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <div
+                className="pqat-takeawayBand pqat-takeawayBand--hero pqat-takeawayBand--primary"
+                data-testid="analyze-summary-takeaway"
+                aria-label="What to look at first"
+              >
+                <p className="pqat-takeawayBand__eyebrow">Primary</p>
+                <p className="pqat-takeawayBand__headline">{takeaway.headline}</p>
+                <p className="pqat-takeawayBand__support">{takeaway.supportingLine}</p>
+                {takeaway.focusNodeId && jumpToNodeId ? (
+                  <button
+                    type="button"
+                    className="pqat-btn pqat-btn--sm pqat-btn--primary"
+                    style={{ marginTop: 10 }}
+                    onClick={() => jumpToNodeId(takeaway.focusNodeId!)}
+                  >
+                    Open in plan
+                  </button>
+                ) : null}
+              </div>
+            )
           ) : null}
-          {scanSignals.length ? (
+          {!investigationChromeQuiet && scanSignalsForDeck.length ? (
             <div
               className="pqat-scanSignals pqat-scanSignals--compact"
               data-testid="analyze-scan-signals"
               aria-label="Next signals to scan"
             >
-              <div className="pqat-scanSignals__label">Then scan</div>
+              <div className="pqat-scanSignals__label">Also</div>
               <ol className="pqat-scanSignals__list pqat-scanSignals__list--ranked">
-                {scanSignals.map((s, i) => (
+                {scanSignalsForDeck.map((s, i) => (
                   <li key={s.findingId} className="pqat-scanSignals__item">
                     <span className="pqat-scanSignals__rank" aria-hidden="true">
                       {i + 2}
@@ -121,6 +320,15 @@ export function AnalyzeSummaryCard(props: AnalyzeSummaryCardProps) {
                 ))}
               </ol>
             </div>
+          ) : null}
+          {!investigationChromeQuiet && !scanSignalsForDeck.length && localVsGlobalFindingConflict ? (
+            <p
+              className="pqat-hint pqat-hint--tight"
+              data-testid="analyze-summary-then-scan-quiet"
+              style={{ marginTop: 8, fontSize: 12, color: 'var(--text-secondary)' }}
+            >
+              More signals: <strong>Ranked</strong> below.
+            </p>
           ) : null}
         </div>
         <details className="pqat-details pqat-details--muted" style={{ marginTop: 10 }}>
@@ -146,13 +354,20 @@ export function AnalyzeSummaryCard(props: AnalyzeSummaryCardProps) {
         </details>
         {planStoryHasContent(analysis.planStory) ? (
         <div
-          className="pqat-callout pqat-callout--accent"
+          className={`pqat-callout pqat-callout--accent${investigationChromeQuiet ? ' pqat-planBriefingCallout--threadStage' : ''}`}
           style={{ marginTop: 14 }}
           aria-label="Structured plan briefing"
         >
           <div className="pqat-callout__title">{planStoryDeckTitle()}</div>
           <p className="pqat-planBriefingHint" style={{ marginBottom: 8 }}>
-            Use <strong>Plan guide</strong> for the selected node; <strong>Findings</strong> for ranked evidence.
+            {quieterPlanBriefingHint ? (
+              <>Inspect steps stay here; the plan band follows your pick.</>
+            ) : (
+              <>
+                Click a <strong>plan</strong> node to anchor the readout. <strong>Plan guide</strong> and <strong>Findings</strong> add
+                depth.
+              </>
+            )}
           </p>
           <details className="pqat-details pqat-details--muted" style={{ marginTop: 4 }}>
             <summary>Bottleneck vs suggestion panels</summary>
@@ -201,7 +416,7 @@ export function AnalyzeSummaryCard(props: AnalyzeSummaryCardProps) {
               <>
                 {startHereLane}
                 <details className="pqat-details pqat-details--muted" style={{ marginTop: 10 }}>
-                  <summary>Overview, work focus, and cost drivers</summary>
+                  <summary>Overview &amp; drivers</summary>
                   <div className="pqat-detailsBody">
                     <div className="pqat-storyLane pqat-storyLane--orientation" style={{ marginTop: 8 }}>
                       <div className="pqat-storyLane__eyebrow">{L.orientation}</div>
@@ -222,7 +437,7 @@ export function AnalyzeSummaryCard(props: AnalyzeSummaryCardProps) {
           })()}
           {analysis.planStory!.propagationBeats?.length || analysis.planStory!.indexShapeNote?.trim() ? (
             <details className="pqat-details pqat-details--muted" style={{ marginTop: 10 }}>
-              <summary>More plan context (flow &amp; index shape)</summary>
+              <summary>Flow &amp; index</summary>
               <div className="pqat-detailsBody">
                 {analysis.planStory!.propagationBeats?.length ? (
                   <div className="pqat-storyLane pqat-storyLane--flow" style={{ marginTop: 4 }}>
@@ -299,8 +514,8 @@ export function AnalyzeSummaryCard(props: AnalyzeSummaryCardProps) {
         ) : null}
       </div>
       <div className="pqat-hint" style={{ marginTop: 10, fontFamily: 'var(--mono)', fontSize: 11 }}>
-        Saved in this workspace. The link keeps working across restarts while this data stays available.
-        {appConfig?.authEnabled ? ' When you’re signed in, sharing controls who can open it.' : ''}
+        Link works while this analysis stays saved.
+        {appConfig?.authEnabled ? ' Signed-in sharing: controls who can open.' : ''}
       </div>
       {sharingReloadError ? (
         <div className="pqat-hint" style={{ marginTop: 10, color: 'var(--text-h)' }} role="alert">

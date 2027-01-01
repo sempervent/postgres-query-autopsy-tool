@@ -14,6 +14,10 @@ export type ClickableRowProps = {
   className?: string
   'aria-label'?: string
   'data-finding-id'?: string
+  /** Phase 142: Ranked row opened from graph issue band (continuity cue for tests / SR context). */
+  'data-pqat-graph-pivot-from-issue-band'?: string
+  /** Phase 144: strongest vs alternate local citation opened from graph band (cluster). */
+  'data-pqat-graph-pivot-tier'?: string
 }
 
 /**
@@ -30,6 +34,8 @@ export function ClickableRow({
   className,
   'aria-label': ariaLabel,
   'data-finding-id': dataFindingId,
+  'data-pqat-graph-pivot-from-issue-band': dataGraphPivotFromIssueBand,
+  'data-pqat-graph-pivot-tier': dataGraphPivotTier,
 }: ClickableRowProps) {
   const selectedStyle: CSSProperties | undefined =
     selected === true
@@ -51,6 +57,8 @@ export function ClickableRow({
       aria-label={ariaLabel}
       aria-pressed={selected}
       data-finding-id={dataFindingId}
+      data-pqat-graph-pivot-from-issue-band={dataGraphPivotFromIssueBand}
+      data-pqat-graph-pivot-tier={dataGraphPivotTier}
       className={['clickableRow', selected ? 'clickableRow--selected' : '', className].filter(Boolean).join(' ')}
       onMouseEnter={() => onPointerIntent?.()}
       onFocus={() => onPointerIntent?.()}

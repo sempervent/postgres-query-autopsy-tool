@@ -1,4 +1,50 @@
-# Compare Workflow
+# Compare execution plans
+
+Use **Compare** when you have two captured plans—typically **before and after** an index,
+rewrite, or configuration change—and need to know **what moved**, not just whether wall-clock
+time improved.
+
+## Portfolio walkthrough
+
+1. Paste **Plan A** and **Plan B** (JSON or `psql` **QUERY PLAN** text). For tutorials, use the
+   verified synthetic pair
+   [`compare_before_seq_scan.json`](fixtures/synthetic/compare_before_seq_scan.json) and
+   [`compare_after_index_scan.json`](fixtures/synthetic/compare_after_index_scan.json).
+2. Click **Compare**. The API analyzes each side, maps nodes heuristically, and persists a
+   snapshot (`?comparison=` share links).
+3. Read top-down: **Summary** (metrics + change briefing) → **navigator** (worsened / improved) →
+   **selected pair** (evidence, rewrite outcome, continuity hints).
+
+```mermaid
+flowchart TD
+  PA[Plan A text] --> API
+  PB[Plan B text] --> API
+  API[Analyze twice + compare engine] --> SUM[Summary + index changes]
+  API --> NAV[Navigator lists]
+  API --> PAIR[Selected pair detail]
+```
+
+| Step | What you see |
+|------|----------------|
+| Summary | Runtime / read deltas, **change briefing**, index insight diffs, compare **next steps** |
+| Navigator | Top **worsened** and **improved** mapped pairs; findings diff rows |
+| Pair | Side-by-side context, mapping **confidence**, optional **rewrite outcome** line |
+
+### Screenshots (synthetic seq scan → index scan pair)
+
+![Compare summary column](images/portfolio/compare-summary.png)
+
+![Compare selected pair inspector](images/portfolio/compare-pair.png)
+
+Heuristic mapping is intentionally conservative—treat **low-confidence** pairs as leads, not
+proof. See [Comparison model](comparison-model.md).
+
+---
+
+## Contributor reference — UI phases
+
+The sections below document shipped UI behavior by development phase. For a shorter product
+orientation, stay in the **Portfolio walkthrough** above.
 
 ## Example entry & triage (Phase 107)
 

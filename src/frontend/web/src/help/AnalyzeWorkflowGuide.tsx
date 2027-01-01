@@ -68,7 +68,7 @@ export function AnalyzeWorkflowGuide(props: {
         </h3>
         <ul className="pqat-help-section__body">
           <li>
-            Read the <strong>Start here</strong> band and <strong>Also scan</strong> first—then click through to the graph.
+            Read the <strong>Primary</strong> triage band and <strong>Also</strong> first — then use the graph.
           </li>
           <li>
             <strong>Bottlenecks</strong> show where time or reads pile up—pointers for investigation, not guaranteed root cause.

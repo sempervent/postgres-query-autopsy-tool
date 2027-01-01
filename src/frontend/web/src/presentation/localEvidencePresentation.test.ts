@@ -53,8 +53,10 @@ describe('evidence navigation copy (Phase 126)', () => {
   it('exposes stable CTA strings', () => {
     expect(evidenceNavCopy.openInRankedList).toBe('Open in ranked list')
     expect(evidenceNavCopy.openStrongestInRankedList).toBe('Open strongest in ranked list')
-    expect(evidenceNavCopy.fullWriteUpInRanked).toBe('Full write-up in Ranked')
+    expect(evidenceNavCopy.fullWriteUpInRanked).toBe('Open write-up')
     expect(evidenceNavCopy.openStrongestWriteUpInRanked).toBe('Open strongest write-up in Ranked')
+    expect(evidenceNavCopy.jumpToRankedRow).toBe('Jump to ranked row')
+    expect(evidenceNavCopy.openRankedFinding).toBe('Open in Ranked')
   })
 
   it('builds aria labels for ranked-list actions', () => {

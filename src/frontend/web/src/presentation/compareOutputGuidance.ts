@@ -119,7 +119,7 @@ export function compareTriagePairBridgeLine(
       b.focusNodeIdA === id.nodeIdA &&
       b.focusNodeIdB === id.nodeIdB
     ) {
-      return 'Same pair you opened from the change story under Start here.'
+      return 'Same pair you opened from the change story under primary triage.'
     }
   }
 

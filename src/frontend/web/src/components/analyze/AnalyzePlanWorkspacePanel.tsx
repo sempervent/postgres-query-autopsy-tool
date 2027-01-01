@@ -9,6 +9,7 @@ import type { AnalyzeWorkspaceLayoutApi } from '../../analyzeWorkspace/useAnalyz
 import { AnalyzeWorkspaceCustomizer } from './AnalyzeWorkspaceCustomizer'
 import { AnalyzeGraphIssueSummary } from './AnalyzeGraphIssueSummary'
 import { AnalyzeLocalFindingsShelf } from './AnalyzeLocalFindingsShelf'
+import type { AnalyzeGraphRankedHandoffOpts } from '../../presentation/analyzeGraphRankedHandoffOpts'
 import { SkipToRankedFindingsLink } from './SkipToRankedFindingsLink'
 
 export function AnalyzePlanWorkspacePanel(props: {
@@ -30,7 +31,7 @@ export function AnalyzePlanWorkspacePanel(props: {
   selectGraphHit: (i: number) => void
   jumpToNodeId: (id: string) => void
   findingsForSelectedNode: import('../../api/types').AnalysisFinding[]
-  onSeeFindingInRankedList: (findingId: string) => void
+  onSeeFindingInRankedList: (findingId: string, opts?: AnalyzeGraphRankedHandoffOpts) => void
   selectedNodeId: string | null
   setSelectedNodeId: (id: string | null) => void
   collapsed: Set<string>
@@ -42,6 +43,26 @@ export function AnalyzePlanWorkspacePanel(props: {
   nodeLabel: (n: AnalyzedPlanNode) => string
   /** When Ranked column is visible, offer skip link after local evidence (Phase 126). */
   showSkipToRankedFindings?: boolean
+  /** Phase 146: whether the Findings column is shown at all (layout customizer). */
+  rankedFindingsColumnVisible?: boolean
+  /** Phase 151: Selected node column visibility — when hidden during graph focus, offer one-click restore. */
+  selectedNodeColumnVisible?: boolean
+  /** Phase 138: scroll/focus Selected node detail (timings / I/O) from the graph issue band. */
+  onOpenSelectedDetail?: () => void
+  /** Phase 140: aggressive workspace quiet chrome only after intentional plan focus. */
+  investigationChromeQuiet?: boolean
+  /** Phase 143: graph/search/deep-link path — tighter shelf previews so the issue band can carry more context. */
+  planInvestigationViaCanvas?: boolean
+  /** Phase 144: graph band picker covers Ranked branching — shelf shows titles only (no per-row Ranked buttons). */
+  suppressWorkspaceRankedRowButtons?: boolean
+  /** Phase 145: canvas graph band — remembered Ranked write-up findingId for the selected node (session only). */
+  sessionRankedFindingId?: string | null
+  /** Phase 145: persist graph-band write-up pick per node (canvas path; parent may omit off-graph). */
+  onSessionRankedFindingPick?: (findingId: string) => void
+  /** Phase 146: resolved active local finding for shelf coherence (strongest unless chosen pick differs). */
+  activeLocalFindingId?: string | null
+  /** Phase 146: remembered pick is not the strongest-ranked local citation. */
+  chosenThreadOverridesStrongest?: boolean
 }) {
   const {
     layoutApi,
@@ -71,11 +92,77 @@ export function AnalyzePlanWorkspacePanel(props: {
     nodeLabel,
     analysis,
     showSkipToRankedFindings = false,
+    rankedFindingsColumnVisible = true,
+    selectedNodeColumnVisible = true,
+    onOpenSelectedDetail,
+    investigationChromeQuiet = false,
+    planInvestigationViaCanvas = false,
+    suppressWorkspaceRankedRowButtons = false,
+    sessionRankedFindingId = null,
+    onSessionRankedFindingPick,
+    activeLocalFindingId = null,
+    chosenThreadOverridesStrongest = false,
   } = props
 
   const byId = new Map(analysis.nodes.map((n) => [n.nodeId, n]))
   const selectedPlanNode = selectedNodeId ? (byId.get(selectedNodeId) ?? null) : null
   const operatorLabel = selectedPlanNode ? nodeLabel(selectedPlanNode) : null
+  /** Phase 145: remembered write-up applies only on the graph tree with canvas-led investigation. */
+  const passGraphBandSessionMemory = treeMode === 'graph' && planInvestigationViaCanvas
+
+  const hiddenRankedChosenThreadCue =
+    selectedNodeId &&
+    !rankedFindingsColumnVisible &&
+    passGraphBandSessionMemory &&
+    chosenThreadOverridesStrongest &&
+    findingsForSelectedNode.length >= 2 ? (
+      <div
+        className="pqat-planWorkspaceHiddenRankedCue pqat-hiddenRegionRecovery"
+        data-testid="analyze-workspace-hidden-ranked-chosen-cue"
+        style={{ margin: '4px 0 0' }}
+      >
+        <p className="pqat-hint pqat-hint--tight">
+          Ranked hidden — pick kept. <strong>Show Ranked</strong>.
+        </p>
+        <button
+          type="button"
+          className="pqat-btn pqat-btn--sm pqat-btn--ghost"
+          data-testid="analyze-workspace-show-findings-panel"
+          onClick={() => layoutApi.setVisibility('findings', true)}
+        >
+          Show Ranked
+        </button>
+      </div>
+    ) : null
+
+  const hiddenSelectedNodeDetailCue =
+    investigationChromeQuiet &&
+    selectedNodeId &&
+    onOpenSelectedDetail &&
+    !selectedNodeColumnVisible ? (
+      <div
+        className="pqat-planWorkspaceHiddenSelectedCue pqat-hiddenRegionRecovery"
+        data-testid="analyze-workspace-hidden-selected-node-cue"
+        style={{ margin: '4px 0 0' }}
+      >
+        <p className="pqat-hint pqat-hint--tight">
+          Selected node hidden — <strong>Show Selected node</strong> (same as issue band).
+        </p>
+        <button
+          type="button"
+          className="pqat-btn pqat-btn--sm pqat-btn--ghost"
+          data-testid="analyze-workspace-show-selected-node-panel"
+          onClick={() => layoutApi.setVisibility('selectedNode', true)}
+        >
+          Show Selected node
+        </button>
+      </div>
+    ) : null
+
+  const shelfThreadProps = {
+    activeLocalFindingId,
+    chosenThreadOverridesStrongest,
+  }
 
   useEffect(() => {
     if (treeMode !== 'graph' || !graph) return
@@ -95,7 +182,8 @@ export function AnalyzePlanWorkspacePanel(props: {
 
   return (
     <div
-      className={`pqat-panel pqat-panel--workspace${pairedWithGuide ? ' pqat-planWorkspaceShell' : ''}`}
+      className={`pqat-panel pqat-panel--workspace${pairedWithGuide ? ' pqat-planWorkspaceShell' : ''}${investigationChromeQuiet && selectedNodeId ? ' pqat-planWorkspace--graphSelected pqat-planWorkspace--threadStage' : ''}`}
+      data-pqat-plan-workspace-focus={investigationChromeQuiet && selectedNodeId ? '1' : undefined}
       style={{
         minWidth: 0,
         display: 'flex',
@@ -114,11 +202,20 @@ export function AnalyzePlanWorkspacePanel(props: {
           <AnalyzeWorkspaceCustomizer api={layoutApi} />
         </div>
       </div>
-      <p className="pqat-hint">
-        <b>Customize workspace</b> controls which panels appear and in what order (saved per device; syncs with account when signed in).
-      </p>
+      {investigationChromeQuiet && selectedNodeId ? (
+        <details className="pqat-details pqat-details--muted pqat-planWorkspaceLayoutHint">
+          <summary className="pqat-planWorkspaceLayoutHint__summary">Layout</summary>
+          <p className="pqat-hint" style={{ marginTop: 8 }}>
+            <b>Customize workspace</b> — panels and order (saved on this device; syncs when signed in).
+          </p>
+        </details>
+      ) : (
+        <p className="pqat-hint">
+          <b>Customize workspace</b> — panels and order (saved on this device; syncs when signed in).
+        </p>
+      )}
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 4, flexWrap: 'wrap' }}>
-        <div className="pqat-seg" role="group" aria-label="Plan view mode">
+        <div className="pqat-seg" role="group" aria-label="Plan view mode" data-testid="analyze-plan-view-mode-hint">
           <button
             type="button"
             className={`pqat-seg__btn${treeMode === 'graph' ? ' pqat-seg__btn--active' : ''}`}
@@ -136,16 +233,13 @@ export function AnalyzePlanWorkspacePanel(props: {
             Text
           </button>
         </div>
-        <div className="pqat-help-inline" style={{ margin: 0, flex: '1 1 200px' }} data-testid="analyze-plan-view-mode-hint">
-          <strong>Graph</strong> or <strong>Text</strong> — same selection; the readout under the plan shows what matters for the node you pick.
-        </div>
       </div>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 8 }}>
         <input
           className="pqat-input"
           value={nodeSearch}
           onChange={(e) => setNodeSearch(e.target.value)}
-          placeholder="Search nodes (type/relation/index)"
+          placeholder="Filter nodes…"
         />
       </div>
       {treeMode === 'graph' && graph ? (
@@ -158,7 +252,7 @@ export function AnalyzePlanWorkspacePanel(props: {
                 setGraphSearch(e.target.value)
                 setMatchIdx(0)
               }}
-              placeholder="Graph search (operator / relation / index)"
+              placeholder="Filter graph…"
               style={{ flex: 1, minWidth: 220 }}
             />
             <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text-secondary)' }}>
@@ -182,8 +276,7 @@ export function AnalyzePlanWorkspacePanel(props: {
             </button>
           </div>
           <p className="pqat-hint pqat-graphLegendHint" style={{ marginTop: 0, marginBottom: 8 }}>
-            <span style={{ fontFamily: 'var(--mono)' }}>hot ex</span> exclusive time ·{' '}
-            <span style={{ fontFamily: 'var(--mono)' }}>hot reads</span> buffer read pressure
+            <span style={{ fontFamily: 'var(--mono)' }}>hot ex</span> · <span style={{ fontFamily: 'var(--mono)' }}>hot reads</span>
           </p>
           {graphSearch.trim().length && graphHits.length ? (
             <div
@@ -195,7 +288,7 @@ export function AnalyzePlanWorkspacePanel(props: {
                 overflow: 'auto',
               }}
             >
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 6 }}>Matches (click to select)</div>
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 6 }}>Matches</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {graphHits.slice(0, 25).map((h, i) => (
                   <button
@@ -254,18 +347,33 @@ export function AnalyzePlanWorkspacePanel(props: {
                 <AnalyzeGraphIssueSummary
                   findingsForSelectedNode={findingsForSelectedNode}
                   operatorLabel={operatorLabel}
+                  onOpenSelectedDetail={onOpenSelectedDetail}
+                  graphInvestigationActive={investigationChromeQuiet}
+                  onOpenRankedTopFinding={onSeeFindingInRankedList}
+                  sessionRankedFindingId={passGraphBandSessionMemory ? sessionRankedFindingId : undefined}
+                  onSessionRankedFindingPick={passGraphBandSessionMemory ? onSessionRankedFindingPick : undefined}
                 />
                 <AnalyzeLocalFindingsShelf
                   variant="workspace"
                   compactWorkspacePreview
+                  foldPreviewsInDetails={investigationChromeQuiet && findingsForSelectedNode.length > 0}
+                  hideTopFindingRankedButton={investigationChromeQuiet}
+                  omitPreviewSummaries={investigationChromeQuiet && planInvestigationViaCanvas}
+                  suppressWorkspaceRankedRowButtons={suppressWorkspaceRankedRowButtons}
                   findings={findingsForSelectedNode}
                   onSeeInRankedList={onSeeFindingInRankedList}
                   testId="analyze-graph-local-findings-shelf"
+                  {...shelfThreadProps}
                 />
               </>
             ) : null}
           </div>
-          <SkipToRankedFindingsLink visible={Boolean(selectedNodeId && showSkipToRankedFindings)} />
+          <SkipToRankedFindingsLink
+            visible={Boolean(selectedNodeId && showSkipToRankedFindings)}
+            threadStaged={Boolean(investigationChromeQuiet && selectedNodeId)}
+          />
+          {hiddenRankedChosenThreadCue}
+          {hiddenSelectedNodeDetailCue}
         </div>
       ) : rootId ? (
         pairedWithGuide ? (
@@ -284,17 +392,32 @@ export function AnalyzePlanWorkspacePanel(props: {
                 <AnalyzeGraphIssueSummary
                   findingsForSelectedNode={findingsForSelectedNode}
                   operatorLabel={operatorLabel}
+                  onOpenSelectedDetail={onOpenSelectedDetail}
+                  graphInvestigationActive={investigationChromeQuiet}
+                  onOpenRankedTopFinding={onSeeFindingInRankedList}
+                  sessionRankedFindingId={passGraphBandSessionMemory ? sessionRankedFindingId : undefined}
+                  onSessionRankedFindingPick={passGraphBandSessionMemory ? onSessionRankedFindingPick : undefined}
                 />
                 <AnalyzeLocalFindingsShelf
                   variant="workspace"
                   compactWorkspacePreview
+                  foldPreviewsInDetails={investigationChromeQuiet && findingsForSelectedNode.length > 0}
+                  hideTopFindingRankedButton={investigationChromeQuiet}
+                  omitPreviewSummaries={investigationChromeQuiet && planInvestigationViaCanvas}
+                  suppressWorkspaceRankedRowButtons={suppressWorkspaceRankedRowButtons}
                   findings={findingsForSelectedNode}
                   onSeeInRankedList={onSeeFindingInRankedList}
                   testId="analyze-graph-local-findings-shelf"
+                  {...shelfThreadProps}
                 />
               </>
             ) : null}
-            <SkipToRankedFindingsLink visible={Boolean(selectedNodeId && showSkipToRankedFindings)} />
+            <SkipToRankedFindingsLink
+            visible={Boolean(selectedNodeId && showSkipToRankedFindings)}
+            threadStaged={Boolean(investigationChromeQuiet && selectedNodeId)}
+          />
+            {hiddenRankedChosenThreadCue}
+            {hiddenSelectedNodeDetailCue}
           </div>
         ) : (
           <>
@@ -312,17 +435,32 @@ export function AnalyzePlanWorkspacePanel(props: {
                 <AnalyzeGraphIssueSummary
                   findingsForSelectedNode={findingsForSelectedNode}
                   operatorLabel={operatorLabel}
+                  onOpenSelectedDetail={onOpenSelectedDetail}
+                  graphInvestigationActive={investigationChromeQuiet}
+                  onOpenRankedTopFinding={onSeeFindingInRankedList}
+                  sessionRankedFindingId={passGraphBandSessionMemory ? sessionRankedFindingId : undefined}
+                  onSessionRankedFindingPick={passGraphBandSessionMemory ? onSessionRankedFindingPick : undefined}
                 />
                 <AnalyzeLocalFindingsShelf
                   variant="workspace"
                   compactWorkspacePreview
+                  foldPreviewsInDetails={investigationChromeQuiet && findingsForSelectedNode.length > 0}
+                  hideTopFindingRankedButton={investigationChromeQuiet}
+                  omitPreviewSummaries={investigationChromeQuiet && planInvestigationViaCanvas}
+                  suppressWorkspaceRankedRowButtons={suppressWorkspaceRankedRowButtons}
                   findings={findingsForSelectedNode}
                   onSeeInRankedList={onSeeFindingInRankedList}
                   testId="analyze-graph-local-findings-shelf"
+                  {...shelfThreadProps}
                 />
               </>
             ) : null}
-            <SkipToRankedFindingsLink visible={Boolean(selectedNodeId && showSkipToRankedFindings)} />
+            <SkipToRankedFindingsLink
+            visible={Boolean(selectedNodeId && showSkipToRankedFindings)}
+            threadStaged={Boolean(investigationChromeQuiet && selectedNodeId)}
+          />
+            {hiddenRankedChosenThreadCue}
+            {hiddenSelectedNodeDetailCue}
           </>
         )
       ) : null}

@@ -64,6 +64,30 @@ Immutable **multi-arch index** digests are pinned for **Playwright**, **web** (*
 
 **Vitest + React Flow (Phase 130 / 131):** **`src/test/setup.ts`** patches jsdom layout for **`.react-flow`** and, in **`import.meta.env.MODE === 'test'`**, filters **`console.error`** lines that match React DOM’s exact **“Received NaN for the \`…\` attribute.”** pattern only when **`document.querySelector('.react-flow')`** is present (transient SVG coords under jsdom). If you add a component that legitimately needs that warning, prefer fixing the NaN source or scope a narrower test hook than broad **`console`** suppression.
 
+**HTML semantics — disclosure vs actions (Phase 153):** Avoid nesting **`button`**, **`a`**, or other interactive controls inside **`<summary>`** (invalid / brittle). Keep **`details` / `summary`** for disclosure only; place movement actions in a sibling toolbar or row (**`AnalyzeSummaryCard`** demoted conflict pattern).
+
+**Movement UX (Phase 154):** Prefer **`pqat-hiddenRegionRecovery`** for layout-hidden “Show …” rows so recovery surfaces stay visually consistent; use **`flashMovementArrivalCue`** (via scroll helpers) instead of stacking instructional banners when confirming jumps.
+
+**Return paths (Phase 155–156):** Reuse **`jumpToPlanIssueBand`** for Ranked/selected **Live thread** returns; gate with **`shouldShowAnalyzeLiveThreadReturn`** (intentional investigation + selection — graph or text tree). Use **`pqat-movementReturnBtn`** for compact ghost controls. **Reveal + detail:** **`revealWorkspaceAndSelectedForDetail`** + **`afterAnalyzeWorkspaceColumnReveal`** + **`scrollAnalyzeSelectedNodeDetailIntoViewWithRetry`** from **`openSelectedNodeDetailFromGraph`**.
+
+**Surface roles (Phase 157):** Ranked heading uses **`rankedFindingsPanelH2Text`**; pivot/thread copy lives in **`analyzeRankedContinuityCopy`**; graph issue band and selected node use **`data-pqat-*`** hooks documented in **`docs/analyze-workflow.md`** — keep wording short and role-forward, not tutorial prose.
+
+**Lower-word Analyze (Phase 158):** Prefer layout, hierarchy, and placement over helper paragraphs. When copy competes with structure, delete or compress before adding new explanations — see **`docs/analyze-workflow.md`** Phase **158**.
+
+**Thread-focus staging (Phase 159):** When **`data-pqat-analyze-investigation-stage="thread"`**, prefer folded disclosure (**`foldTriageEcho`**, **`--stageQuiet`**) and CSS hierarchy over new instructional copy. Keep Ranked navigation visible; do not hide the findings list or selected-node evidence.
+
+**Anti copy-creep (Phase 160):** Prefer deleting UI narration over adding “clarifying” sentences. If a label only restates layout or tool behavior, drop it or replace with hierarchy, spacing, or a shorter role word — see **`docs/analyze-workflow.md`** Phase **160**.
+
+**Progressive depth vs panel parity (Phase 162):** Avoid giving every Analyze surface the same **`pqat-panel--detail`** lift (heavy border, shadow, padding) as the graph issue band. Prefer **`pqat-panel--lowerDepth`** (or equivalent quieter chrome) for Ranked / suggestions / selected-node shells so the lower band reads as **one depth layer** supporting the live thread — see **`docs/analyze-workflow.md`** Phase **162**.
+
+**Inner density (Phase 163):** Prefer **compact visible evidence** (tight rows, fewer chips, smaller signal boxes) and **folded** long rationale; avoid stacking **nested bordered mini-panels** inside Ranked rows / suggestion cards / selected-node readout unless the boundary changes action — see **`docs/analyze-workflow.md`** Phase **163**.
+
+**Expanded-state discipline (Phase 164):** When users open **Write-up**, **Full evidence**, or plan-guide / heavy **`<details>`** bodies, keep the same compact investigation language: **CSS classes + signal-line rows**, not another layer of boxed prose. Do not “fix” compaction by adding explanatory paragraphs.
+
+**Staged investigation (Phase 165):** When the graph thread is active (**`data-pqat-analyze-investigation-stage='thread'`**), do not restore **equal loudness** across Ranked, suggestions, and selected node — keep **one** clear **next** lower-band surface and let the rest default **quieter or folded** unless there is a strong reason to compete for attention.
+
+**Evidence-first structure (Phase 161):** Lead Analyze cards with **action + sharpest signal**; put long prose behind **default-closed** folds. Avoid always-open paragraphs in lower-band panels — see **`docs/analyze-workflow.md`** Phase **161**.
+
 ### CI Node version (Phase 80)
 
 **`.github/workflows/ci.yml`** **`frontend`** job uses **`actions/setup-node@v4`** with **`node-version: "20.18.0"`** — aligns with **`package.json`** **`volta.node`**, **`src/frontend/web/.nvmrc`**, and the **Node 20** line used in Docker (**Alpine** image is digest-pinned on **`node:20-alpine`**; it may trail **20.18.0** patch-for-patch — CI is the exact patch reference). When bumping **20.18.x**, update **`.nvmrc`**, **Volta**, **`ci.yml`**, and re-test **`verify-frontend-docker`**.
@@ -153,7 +177,7 @@ The API runs **one** `Auth:Mode` at a time. Each auth Playwright project must ma
 | **`e2e-auth-api-key`** | **`auth-artifact-access.spec.ts`** | **`.env.testing.auth`** | API key: Analyze owner/deny/group sharing + **Copy artifact link** clipboard payload (**URL** + **`PQAT analysis:`**, Phase 88) |
 | **`e2e-auth-jwt`** | **`jwt-auth-smoke.spec.ts`** | **`.env.testing.jwt`** | JWT: Analyze + Compare reopen, Compare denial, **Compare Copy link** clipboard (**URL** + **`PQAT compare:`** + **`Pair ref:`**) |
 | **`e2e-auth-proxy`** | **`proxy-auth-smoke.spec.ts`** | **`.env.testing.proxy`** | Trusted headers **`X-PQAT-User`**: Analyze reopen + denial; **Compare Copy link** clipboard (**URL** + **`PQAT compare:`** + **`Pair ref:`**, Phase 91) |
-| **`e2e-visual`** | **`visual/canonical.spec.ts`** | **`.env.testing`** | **5** tests, **region-targeted** PNGs: **workflow guide** shell (**`analyze-workflow-guide-panel`** + **`data-pqat-help-visual-contract`**); Analyze uses **`analyze-visual-summary-contract`**; Compare summary uses **`[aria-labelledby="compare-summary-heading"]`**; navigator/pair use **`aria-label`**; errors: **`analyze-page-error`** only; see **`e2e/visual/README.md`** |
+| **`e2e-visual`** | **`visual/canonical.spec.ts`** | **`.env.testing`** | **6** tests, **region-targeted** PNGs: **workflow guide** shell (**`analyze-workflow-guide-panel`** + **`data-pqat-help-visual-contract`**); Analyze uses **`analyze-visual-summary-contract`**; Compare summary uses **`[aria-labelledby="compare-summary-heading"]`**; navigator/pair use **`aria-label`**; errors: **`analyze-page-error`** only; see **`e2e/visual/README.md`** |
 
 **npm scripts** (host Playwright; API must already match the mode): **`test:e2e`** / **`test:e2e:smoke`**, **`test:e2e:copy`** (**`e2e/persisted-flows.spec.ts`** only — Phase 72 clipboard + persisted Analyze/Compare smoke; same **`e2e-smoke`** project), **`test:e2e:auth`** (alias **`test:e2e:api-key`**), **`test:e2e:jwt`**, **`test:e2e:proxy`**, **`test:e2e:visual`** / **`test:e2e:visual:update`**.
 

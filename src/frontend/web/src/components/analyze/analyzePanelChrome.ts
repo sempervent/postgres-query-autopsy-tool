@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 
 /** Plan guide rail: class + scroll bounds (layout-specific). */
-export const planGuideRailClassName = 'pqat-panel pqat-panel--rail'
+export const planGuideRailClassName = 'pqat-panel pqat-panel--rail pqat-planGuideRail'
 
 /** Stacked under workspace (narrow): cap rail height so the page does not sprawl. */
 export const companionRailSurfaceStacked: CSSProperties = {

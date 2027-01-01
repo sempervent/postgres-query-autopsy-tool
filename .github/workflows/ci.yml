@@ -173,3 +173,7 @@ jobs:
         run: pip install -r requirements-docs.txt
       - name: Build docs
         run: mkdocs build --strict
+      - name: Verify synthetic doc fixtures
+        run: ./scripts/verify-docs-synthetic-fixtures.sh
+      - name: Docs search ranking
+        run: pytest tests/test_docs_search.py -q

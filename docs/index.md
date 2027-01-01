@@ -1,58 +1,97 @@
 # Postgres Query Autopsy Tool
 
 [![CI](https://github.com/sempervent/postgres-query-autopsy-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/sempervent/postgres-query-autopsy-tool/actions/workflows/ci.yml)
-[![Workflow lint](https://github.com/sempervent/postgres-query-autopsy-tool/actions/workflows/workflow-lint.yml/badge.svg)](https://github.com/sempervent/postgres-query-autopsy-tool/actions/workflows/workflow-lint.yml)
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-222?logo=githubpages&logoColor=white)](https://sempervent.github.io/postgres-query-autopsy-tool/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/sempervent/postgres-query-autopsy-tool/blob/main/LICENSE)
-[![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
-[![Node 20.18](https://img.shields.io/badge/node-20.18-339933?logo=nodedotjs)](https://nodejs.org/)
 
-*The same badge row lives on the [GitHub README](https://github.com/sempervent/postgres-query-autopsy-tool#readme); keep both in sync when changing trust signals (Phase 81).*
+**Purpose:** investigate **slow, buffer-heavy, or structurally surprising** PostgreSQL queries by
+reading the **execution plan** like a forensic workstation—not a pretty `EXPLAIN` printout.
 
-A forensic workstation for PostgreSQL execution plans. The **Phase 55–57** UI pass tightens the dark “operator deck” look—clearer state banners (errors, access, loading), a stronger summary column, guided suggestion blocks, calmer motion (**reduced motion** respected), **bundled fonts** (no Google CDN at runtime), shared **Analyze/Compare** error and **utility** chrome (customizer, sharing, capture disclosures), and a **Playwright visual** suite (**four** canonical frames, including access denied) wired through **CI**. **Phase 65–66** make **appearance** first-class: **System** (default, follows OS), **Dark**, and **Light**, with **localStorage** (`pqat_theme_v1`), optional **account sync** of the same string under **`appearance_theme_v1`** when auth + credentials exist, **`html[data-theme]`** / **`data-effective-theme`** + CSS variables (including **Phase 66** semantic tints for badges, story lanes, graph chrome), and Playwright **theme smoke** on the **`e2e-smoke`** project. Visual regression still **locks dark** for deterministic pixels.
+Paste `EXPLAIN (ANALYZE, BUFFERS, VERBOSE, FORMAT JSON)` output (or the same plan copied from
+`psql`). The tool parses the tree, derives metrics, ranks **findings** with evidence, and—when you
+have a before/after—**compares execution plans** heuristically so you can see what moved and why it
+matters.
 
-Given `EXPLAIN (ANALYZE, BUFFERS, VERBOSE, FORMAT JSON)` output, the tool:
+!!! note "Documentation plans only"
+    Tutorials and screenshots on this site use **verified synthetic JSON** under
+    [Synthetic fixtures](fixtures/synthetic/README.md). They are not production captures.
 
-- Parses and normalizes the plan tree
-- Computes derived metrics (exclusive vs subtree time, buffer shares, row-estimate divergence, etc.)
-- Emits ranked findings with evidence and guardrails
-- Compares two plans heuristically (mapping + deltas + context diffs)
-- Presents an interactive UI designed for “what do I inspect next?”
+## When to use it
 
-## What it is for
+| Situation | Start here |
+|-----------|------------|
+| One plan feels hot, I/O-heavy, or mis-estimated | [Analyze workflow](analyze-workflow.md) |
+| I changed an index or rewrite and need before/after | [Compare execution plans](compare-workflow.md) |
+| I need the right `EXPLAIN` incantation safely | [Capturing EXPLAIN JSON](capturing-explain-json.md) |
+| I want operator-level finding definitions | [Findings catalog](findings-catalog.md) |
 
-- Investigating why a query is slow, buffer-heavy, memory-heavy, or structurally problematic
-- Explaining *which branch/operator* is hot and *what the plan evidence says* (without internal ids like `root.0`)
-- Comparing “before vs after” plans and understanding what changed and why it matters
-
-## High-level flow
+## How analysis fits together
 
 ```mermaid
-flowchart TD
-  A[Plan JSON] --> B[Parser]
-  B --> C[Normalized plan model]
-  C --> D[Derived metrics]
-  D --> E[Findings + ranking]
-  D --> F[Operator context evidence]
-  F --> G[Context diffs (compare)]
-  E --> H[Analyze UI]
-  G --> I[Compare UI]
+flowchart LR
+  subgraph capture [Capture]
+    A[Plan JSON or psql paste]
+  end
+  subgraph analyze [Analyze]
+    B[Normalized plan tree]
+    C[Metrics + findings]
+    D[Graph / text workspace]
+  end
+  subgraph compare [Compare]
+    E[Plan A + Plan B]
+    F[Mapping + deltas]
+    G[Change briefing]
+  end
+  A --> B --> C --> D
+  E --> B
+  B --> F --> G
 ```
 
-## Quick links
+## See the UI (from CI visual contracts)
 
-- **Published documentation:** [GitHub Pages](https://sempervent.github.io/postgres-query-autopsy-tool/) (same content as this site when built)
-- [Contributing — verification tiers & CI parity](contributing.md#verification-tiers-phase-80)
-- [Getting Started](getting-started.md)
-- [Capturing EXPLAIN JSON](capturing-explain-json.md)
+Screenshots are region crops from the Playwright **`e2e-visual`** suite on the **simple seq scan**
+Analyze fixture and the **seq scan → index scan** Compare pair (synthetic JSON only).
+
+| Analyze — summary triage | Analyze — plan workspace |
+|------------------------|-------------------------|
+| ![Analyze summary](images/portfolio/analyze-summary.png) | ![Analyze workspace](images/portfolio/analyze-workspace.png) |
+
+| Compare — change summary | Compare — selected pair |
+|--------------------------|---------------------------|
+| ![Compare summary](images/portfolio/compare-summary.png) | ![Compare pair](images/portfolio/compare-pair.png) |
+
+## Quick start
+
+```bash
+make up   # web + API on http://localhost:3000
+```
+
+Open **Analyze**, paste synthetic
+[`simple_seq_scan.json`](fixtures/synthetic/simple_seq_scan.json), or use **Try example** in the UI.
+For Compare, paste
+[`compare_before_seq_scan.json`](fixtures/synthetic/compare_before_seq_scan.json) and
+[`compare_after_index_scan.json`](fixtures/synthetic/compare_after_index_scan.json).
+
+More setup detail: [Getting Started](getting-started.md).
+
+## Documentation map
+
+**Product workflows**
+
+- [Analyze workflow](analyze-workflow.md) — single-plan investigation
+- [Compare execution plans](compare-workflow.md) — before/after diffs
+- [Comparison model](comparison-model.md) — how mapping confidence works
+
+**Reference**
+
 - [Architecture](architecture.md)
-- [Analyze Workflow](analyze-workflow.md)
-- [Compare Workflow](compare-workflow.md)
-- [Findings Catalog](findings-catalog.md)
-- [Fixtures & Sample SQL](fixtures.md)
+- [API & reports](api-and-reports.md)
+- [Fixtures & sample SQL](fixtures.md)
 - [Deployment & auth](deployment-auth.md)
 
-## What you’ll see
+**Contributors**
 
-- **Analyze**: **graph-centered workspace** with **Plan guide** rail, lower-band findings/suggestions/node detail, optional **Customize workspace layout** (hide/show panels, **drag-or-Up/Down** reorder for guide sections and lower columns, presets including **Wide graph** / **Reviewer** / **Compact**), **three responsive tiers** (900px / 1320px), **localStorage** layout persistence, and **account-scoped** layout sync when auth + **`VITE_AUTH_*`** credentials are configured. The main shell uses a **fluid max-width**; **Phase 43** adds a shared **dark-first visual system** (layered panels, chips for severity/confidence, metric tiles, pill nav). **Phase 65** extends that system to **light** and **system** modes without losing hierarchy on story/readout surfaces. **Phase 44** adds **`workstation-patterns.css`** for dense forms and list chrome, **lazy-loaded** **`AnalyzePage`**, and **on-open** loading of the customizer’s DnD lists so the initial bundle stays smaller. **Phase 45** **progressively hydrates** the workstation: React Flow loads only in **Graph** mode (skeleton + prefetch), lower-band panels are **lazy** with **`LowerBandPanelSkeleton`**, long findings/suggestions lists are **virtualized**, and dense selected-node sections load in a **second lazy chunk** after the header.
-- **Compare**: the same **tiered responsive** and **customizable** workspace model (summary + main grids tuned per breakpoint, **drag-or-Up/Down** section reorder, **Wide pair** preset, local + optional account layout sync), plus improved/worsened pairs, a synchronized twin **branch context** strip, context diffs, and side-aware join hints when evidence supports it. **Phase 44** aligns optional SQL/EXPLAIN blocks and navigator/summary surfaces with shared **`pqat-*`** patterns and **lazy-loads** **`ComparePage`**. **Phase 45** applies the same **virtual list** pattern to large **findings diff** columns when the diff count crosses a threshold.
+- [Contributing](contributing.md)
+- [Implementation log](implementation-log.md) — phase-by-phase build history (omitted from site search; still in nav)
+
+Published site: [GitHub Pages](https://sempervent.github.io/postgres-query-autopsy-tool/).
