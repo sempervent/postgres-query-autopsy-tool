@@ -10,6 +10,7 @@ import {
   buildAnalyzeDeepLinkSearchParams,
   copyArtifactShareToast,
   shareArtifactLinkLabel,
+  shareArtifactLinkAriaLabel,
 } from '../../presentation/artifactLinks'
 import type { AppConfig } from '../../api/types'
 import type { useCopyFeedback } from '../../presentation/useCopyFeedback'
@@ -312,6 +313,8 @@ export function AnalyzeSelectedNodePanel(props: {
             </button>
             <button
               type="button"
+              data-testid="analyze-selected-node-copy-artifact-link"
+              aria-label={shareArtifactLinkAriaLabel(shareLinkUi.label, 'selectedNode')}
               onClick={async (e) => {
                 e.stopPropagation()
                 if (!selectedNodeId) return

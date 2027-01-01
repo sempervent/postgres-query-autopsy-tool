@@ -8,6 +8,7 @@ import {
   analyzeDeepLinkPath,
   buildAnalyzeDeepLinkSearchParams,
   shareArtifactLinkLabel,
+  shareArtifactLinkAriaLabel,
   copyArtifactShareToast,
 } from '../../presentation/artifactLinks'
 import { analyzeDeepLinkClipboardPayload, appUrlForPath } from '../../presentation/shareAppUrl'
@@ -489,6 +490,8 @@ export function AnalyzeSummaryCard(props: AnalyzeSummaryCardProps) {
         <button
           type="button"
           className="pqat-btn pqat-btn--sm pqat-btn--primary"
+          data-testid="analyze-summary-copy-artifact-link"
+          aria-label={shareArtifactLinkAriaLabel(shareLinkUi.label, 'summary')}
           onClick={async () => {
             const path = analyzeDeepLinkPath(
               locationPathname,

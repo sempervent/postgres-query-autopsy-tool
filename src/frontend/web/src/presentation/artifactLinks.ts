@@ -16,6 +16,14 @@ export function shareArtifactLinkLabel(
   return 'Copy artifact link (private)'
 }
 
+/** Distinct accessible name when the same copy action appears in summary vs selected-node surfaces. */
+export function shareArtifactLinkAriaLabel(
+  visibleLabel: string,
+  placement: 'summary' | 'selectedNode',
+): string {
+  return placement === 'summary' ? `${visibleLabel} (summary)` : `${visibleLabel} (selected node)`
+}
+
 /** Toast after successful copy — matches whether the link is capability-style or identity-gated. */
 export function copyArtifactShareToast(
   authEnabled: boolean,
